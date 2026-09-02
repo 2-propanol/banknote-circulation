@@ -1,0 +1,8 @@
+.node-version text eol=lf
+.nvmrc text eol=lf
+AGENTS.md text eol=lf
+REMOTE_ENVIRONMENT.md text eol=lf
+package.json text eol=lf
+package-lock.json text eol=lf
+remote-environment.json text eol=lf
+scripts/*.mjs text eol=lf

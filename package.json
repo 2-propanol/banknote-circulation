@@ -2,6 +2,10 @@
   "name": "folio-banknote-ledger",
   "private": true,
   "scripts": {
-    "check": "node --test"
+    "check": "node --test",
+    "remote:check": "node scripts/remote-environment.mjs check",
+    "remote:setup": "node scripts/remote-environment.mjs bootstrap",
+    "remote:verify": "node scripts/remote-environment.mjs verify",
+    "remote:guard-deploy": "node scripts/remote-environment.mjs guard-deploy"
   }
 }

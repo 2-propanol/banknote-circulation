@@ -9,3 +9,12 @@
 - Until the source-of-truth migration is implemented, public collection data comes read-only from `https://rune-markar.github.io/folio-7c4e19a2/data/collection.json`; join records by `items[].id`.
 - Keep the two-layer boundary: World Banknote Archive fields may be public, while acquisition cost, seller/buyer identity, storage, shipping, and sale accounting remain private overlays.
 - The intended future direction is FOLIO source data -> validated public projection -> World Banknote Archive. Do not create bidirectional writes or two competing canonical datasets.
+
+## Multiple computers and remote hosts
+
+- Treat GitHub as the source of truth for code and Notion as the source of truth for operating decisions and handoffs.
+- Use Node.js 22 and the commands declared in `remote-environment.json` from every local computer or VPS checkout.
+- Never copy browser profiles, credential stores, private keys, or private ledger exports between hosts as part of source synchronization.
+- VPS development checkouts may test code and serve a localhost preview, but must not receive real acquisition, storage, buyer, seller, shipping, or sale data unless a separate encrypted transfer is explicitly authorized.
+- Only a `static-publisher` host may pass the deployment guard. A successful GitHub push and a successful GitHub Pages deployment are separate states.
+- Device migration must use the application's explicit JSON export/import flow. Do not treat active `localStorage` as synchronized or backed up.

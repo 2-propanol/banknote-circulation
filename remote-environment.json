@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "project": "Banknote Circulation Ledger",
+  "notionPage": "https://app.notion.com/p/3cf01092fbe28195b6f4fcff320afb31",
+  "baselineBranch": "main",
+  "runtime": { "nodeMajor": 22 },
+  "requiredCommands": ["git", "node", "npm"],
+  "requiredEnvironment": [],
+  "bootstrapCommands": { "all": ["npm ci"] },
+  "verifyCommands": ["npm run check"],
+  "roles": {
+    "development": {},
+    "static-publisher": {},
+    "browser-device": {}
+  },
+  "deploy": { "authorizedRoles": ["static-publisher"] },
+  "sourcesOfTruth": {
+    "code": "GitHub / 2-propanol/banknote-circulation",
+    "operations": "Notion / Banknote Circulation Ledger",
+    "productionData": "Public collection projection plus user-controlled private JSON exports"
+  },
+  "localOnlyTasks": [
+    "Private ledger JSON export and import",
+    "Mobile browser and localStorage verification",
+    "Encrypted backup and restore drill"
+  ]
+}
