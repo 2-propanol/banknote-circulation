@@ -110,11 +110,17 @@ function readPublicCollection(data){
 }
 let sharedDatabase;
 function acceptCollection(data) {
-  if (sharedDatabase && Date.parse(sharedDatabase.updatedAt) > Date.parse(data.updatedAt)) return;
+  if (sharedDatabase && Date.parse(sharedDatabase.updatedAt) > Date.parse(data.updatedAt)) return [];
+  const previousAnalysis = analysis;
   publicDatabase=readPublicCollection(data);
   sharedDatabase=data;
   analysis=summarizeThemes(data);
   try { localStorage.setItem(PUBLIC_CACHE_KEY, JSON.stringify(data)); } catch {}
+  if (!previousAnalysis) return [];
+  const incomplete = new Set(previousAnalysis.themes.filter(theme => theme.status !== "complete").map(theme => theme.id));
+  const published = new Set((data.achievementExhibits || []).map(exhibit => exhibit.id));
+  return analysis.themes.filter(theme =>
+    theme.status === "complete" && incomplete.has(theme.id) && !published.has(theme.id));
 }
 async function syncPublicCollection(){
   const state=$("sync-state");state.className="";state.innerHTML="<i></i> 同期中";setText("公開サイトを確認しています","sync-updated");
@@ -122,7 +128,7 @@ async function syncPublicCollection(){
     const response=await fetch(PUBLIC_DATA_URL,{cache:"no-store"});
     if(!response.ok)throw new Error(`HTTP ${response.status}`);
     const data=await response.json();
-    acceptCollection(data);
+    announceAchievements(acceptCollection(data));
     state.innerHTML="<i></i> 同期済み";
     setText(`schema v${publicDatabase.schemaVersion} · 更新 ${publicDatabase.updatedAt||"不明"}`,"sync-updated");
   }catch(error){
@@ -289,6 +295,26 @@ let analysis;
 let themePage = 0;
 const themesPerPage = 8;
 let pendingChange;
+function announceAchievements(themes) {
+  if (!themes.length) return;
+  const title = `「${themes[0].title}」`;
+  const subject = themes.length === 1 ? title : `${title}など${themes.length}件`;
+  $("achievement-notice-message").textContent =
+    `${subject}の収集実績を達成しました。世界紙幣アーカイブの展示室で公開できるようになりました。`;
+  $("achievement-notice-actions").hidden = false;
+  const notice = $("achievement-notice");
+  notice.classList.add("is-visible");
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    notice.getAnimations().forEach(animation => animation.cancel());
+    notice.animate([{ opacity: 0, transform: "translateY(5px)" }, { opacity: 1, transform: "translateY(0)" }],
+      { duration: 480, easing: "ease-out" });
+  }
+}
+$("achievement-notice-close").onclick = () => {
+  $("achievement-notice").classList.remove("is-visible");
+  $("achievement-notice-actions").hidden = true;
+  $("achievement-notice-message").textContent = "";
+};
 function renderAchievements() {
   if (!analysis) {
     $("theme-pages").hidden = true;
@@ -304,8 +330,12 @@ function renderAchievements() {
   const query = $("theme-search").value.trim().normalize("NFKC").toLowerCase();
   const visible = analysis.themes.filter(theme => (!status || theme.status === status) &&
     (!category || theme.category === category) && (theme.title + theme.scope).normalize("NFKC").toLowerCase().includes(query));
-  const recommended = visible.findIndex(row => row.id === analysis.recommendedThemeId);
-  if (recommended > 0) visible.unshift(...visible.splice(recommended, 1));
+  if ($("theme-sort").value === "progress") {
+    visible.sort((left, right) => right.ownedCount * left.total - left.ownedCount * right.total);
+  } else {
+    const recommended = visible.findIndex(row => row.id === analysis.recommendedThemeId);
+    if (recommended > 0) visible.unshift(...visible.splice(recommended, 1));
+  }
   themePage = Math.max(0, Math.min(themePage, Math.ceil(visible.length / themesPerPage) - 1));
   const start = themePage * themesPerPage;
   const page = visible.slice(start, start + themesPerPage);
@@ -318,17 +348,19 @@ function renderAchievements() {
   const opened = new Set([...$("theme-list").querySelectorAll("details[open]")].map(row => row.dataset.theme));
   $("theme-list").innerHTML = page.map(theme => {
     const showing = published.has(theme.id);
+    const canPublish = theme.status === "complete" && !showing;
     const issueFilter = $("issue-status").value;
     const issues = theme.issues.filter(issue => !issueFilter || (issueFilter === "owned") === Boolean(issue.ownedItems.length)).map(issue => '<li>' + esc(issue.title) + '（' + issue.year + '） · ' +
       (issue.ownedItems.length ? `<a href="${PUBLIC_SITE}?note=${encodeURIComponent(issue.ownedItems[0].id)}">確認済み · 収蔵品を見る</a>` : '未確認') + '</li>').join("");
-    return `<details class="theme-row" data-theme="${theme.id}" ${opened.has(theme.id) ? "open" : ""}><summary>${esc(theme.title)} · ${labels[theme.status]} ${theme.ownedCount}/${theme.total}券種${showing ? " · 展示中" : ""}</summary>
+    return `<details class="theme-row" data-theme="${theme.id}" ${opened.has(theme.id) ? "open" : ""}><summary>${esc(theme.title)} · ${labels[theme.status]} ${theme.ownedCount}/${theme.total}券種（${theme.progress}%）${showing ? " · 展示中" : canPublish ? " · 公開可能" : ""}</summary>
       <p>${esc(theme.scope)} <a href="${esc(theme.source || analysis.source)}">券種の出典</a></p>
       <progress value="${theme.ownedCount}" max="${theme.total}" aria-label="収集進捗"></progress>
-      ${theme.status === "complete" || showing ? `<button type="button" class="secondary-action" data-exhibit-id="${esc(theme.id)}" data-show="${!showing}">${showing ? "展示を終了する" : "アーカイブに展示する"}</button>` : ""}
+      ${canPublish ? '<p class="theme-publish-note">この実績を世界紙幣アーカイブの展示室で公開できます。</p>' : ""}
+      ${canPublish || showing ? `<button type="button" class="secondary-action" data-exhibit-id="${esc(theme.id)}" data-show="${!showing}">${showing ? "展示を終了する" : "アーカイブに展示する"}</button>` : ""}
       <ul>${issues || "<li>該当する券種はありません。</li>"}</ul></details>`;
   }).join("") || '<p>条件に合う実績はありません。</p>';
 }
-for (const id of ["theme-status", "theme-search", "theme-category", "issue-status"]) $(id).addEventListener("input", () => { themePage = 0; renderAchievements(); });
+for (const id of ["theme-status", "theme-search", "theme-category", "theme-sort", "issue-status"]) $(id).addEventListener("input", () => { themePage = 0; renderAchievements(); });
 $("theme-prev").onclick = () => { themePage--; renderAchievements(); };
 $("theme-next").onclick = () => { themePage++; renderAchievements(); };
 
@@ -372,12 +404,13 @@ publishForm.addEventListener("submit", async event => {
   $("publish-status").textContent = "共有台帳を更新中…";
   try {
     const database = await saveSharedChange(token, pendingChange);
-    acceptCollection(database);
+    const newlyComplete = acceptCollection(database);
     renderPublicCollection();
     $("sync-updated").textContent = "共有台帳を保存しました。展示室には Pages 更新後に反映されます。";
     $("sync-state").textContent = "保存済み";
     $("publish-dialog").close();
-    toast("共有台帳を更新しました");
+    if (newlyComplete.length) announceAchievements(newlyComplete);
+    else toast("共有台帳を更新しました");
   } catch (error) {
     $("publish-status").textContent = error.message;
   } finally {
