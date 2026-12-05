@@ -74,7 +74,12 @@
 </div><h3 class="form-section-title">この候補の非公開コスト</h3><div class="form-grid cost-grid"><label>配賦取得原価<input name="allocatedCost" type="number" min="0" value="0"></label><label>梱包費<input name="packagingCost" type="number" min="0" value="100"></label><label>出品者負担送料<input name="sellerShipping" type="number" min="0" value="230"></label><label>販売手数料（%）<input name="feeRate" type="number" min="0" max="95" step="0.1" value="10"></label><label>確保したい回収額<input name="targetRecovery" type="number" min="0" value="0"></label></div><div class="dialog-actions"><button class="secondary-action" type="button" data-close-market>キャンセル</button><button class="primary-action" type="submit">証拠を保存して再計算</button></div></form></dialog>
 <dialog id="research-dialog"><form method="dialog"><div class="dialog-heading"><div><p class="kicker">RESEARCH PAYLOAD PREVIEW</p><h2>市場調査へ渡す情報</h2></div><button class="dialog-close" value="cancel" aria-label="閉じる">×</button></div><p class="form-note">外部送信は行いません。記番号・原価・購入元・保管場所・私有メモは含めません。</p><pre id="research-payload"></pre><div class="dialog-actions"><button class="secondary-action" value="cancel">閉じる</button><button class="primary-action" type="button" id="copy-research">調査用JSONをコピー</button></div></form></dialog>
 <div id="achievement-notice" class="achievement-notice">
-  <p id="achievement-notice-message" role="status"></p>
+  <span id="achievement-notice-shine" class="achievement-notice-shine" aria-hidden="true"></span>
+  <span class="achievement-notice-mark" aria-hidden="true">✓</span>
+  <div id="achievement-notice-copy" class="achievement-notice-copy" role="status">
+    <p id="achievement-notice-title" class="achievement-notice-title"></p>
+    <p id="achievement-notice-message"></p>
+  </div>
   <div id="achievement-notice-actions" class="achievement-notice-actions" hidden>
     <a href="#achievements" class="secondary-action" data-view-link="achievements">収集実績を見る</a>
     <button type="button" id="achievement-notice-close" class="secondary-action">閉じる</button>

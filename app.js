@@ -302,21 +302,30 @@ function announceAchievements(themes) {
   showAchievementNotice(`${subject}の収集実績を達成しました。`);
 }
 function showAchievementNotice(message) {
-  $("achievement-notice-message").textContent =
-    `${message}世界紙幣アーカイブの展示室で公開できるようになりました。`;
+  $("achievement-notice-title").textContent = message;
+  $("achievement-notice-message").textContent = "世界紙幣アーカイブの展示室で公開できるようになりました。";
   $("achievement-notice-actions").hidden = false;
   const notice = $("achievement-notice");
   notice.classList.add("is-visible");
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    notice.getAnimations().forEach(animation => animation.cancel());
-    notice.animate([{ opacity: 0, transform: "translateY(5px)" }, { opacity: 1, transform: "translateY(0)" }],
-      { duration: 480, easing: "ease-out" });
-  }
+  notice.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  notice.animate([
+    { opacity: 0, transform: "translateY(16px) scale(.975)" },
+    { opacity: 1, transform: "translateY(-2px) scale(1.005)", offset: .7, easing: "ease-in-out" },
+    { opacity: 1, transform: "translateY(0) scale(1)" }
+  ], { duration: 620, easing: "ease-out" });
+  $("achievement-notice-shine").animate([
+    { opacity: 0, transform: "translateX(-135%) skewX(-16deg)" },
+    { opacity: 1, offset: .27 },
+    { opacity: 0, transform: "translateX(360%) skewX(-16deg)" }
+  ], { delay: 120, duration: 720, easing: "ease-out" });
 }
 $("preview-achievement").onclick = () => showAchievementNotice("【仮達成】「サンプルテーマ」の収集実績を達成しました。");
 $("achievement-notice-close").onclick = () => {
   $("achievement-notice").classList.remove("is-visible");
   $("achievement-notice-actions").hidden = true;
+  $("achievement-notice-title").textContent = "";
   $("achievement-notice-message").textContent = "";
 };
 function renderAchievements() {

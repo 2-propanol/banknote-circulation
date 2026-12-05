@@ -25,20 +25,56 @@
 #theme-sort:focus-visible { outline:2px solid var(--acid); outline-offset:2px; }
 .theme-publish-note { color:var(--muted); margin:10px 0; }
 .achievement-notice p { margin:0; }
+.achievement-notice-mark { display:none; }
 .achievement-notice.is-visible {
   position:fixed;
   z-index:25;
   inset:auto 16px 24px auto;
-  width:min(24rem, calc(100% - 32px));
-  padding:14px 16px;
-  border:1px solid var(--line);
-  border-inline-start:3px solid #b5a370;
-  border-radius:10px;
-  background:var(--panel);
-  box-shadow:0 8px 24px rgb(0 0 0 / 25%);
+  display:grid;
+  grid-template-columns:38px minmax(0, 1fr);
+  align-items:start;
+  gap:12px;
+  width:min(26rem, calc(100% - 32px));
+  padding:16px;
+  overflow:hidden;
+  border:1px solid #9c7b3b;
+  border-inline-start:4px solid #eac477;
+  border-radius:12px;
+  background:linear-gradient(115deg, #302719, #171919 80%);
+  box-shadow:0 12px 36px rgb(0 0 0 / 42%), 0 0 24px rgb(234 196 119 / 15%);
+  color:#e7dfd1;
   font-size:13px;
 }
-.achievement-notice-actions:not([hidden]) { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.achievement-notice-shine { display:none; }
+.achievement-notice.is-visible .achievement-notice-shine {
+  display:block;
+  position:absolute;
+  inset:0 auto 0 0;
+  width:36%;
+  pointer-events:none;
+  opacity:0;
+  background:linear-gradient(90deg, transparent, rgb(255 220 147 / 24%), transparent);
+}
+.achievement-notice.is-visible .achievement-notice-mark {
+  display:grid;
+  place-items:center;
+  height:38px;
+  border:1px solid #f1d18a;
+  border-radius:50%;
+  background:#edc679;
+  color:#302316;
+  font-size:21px;
+  font-weight:800;
+}
+.achievement-notice-copy, .achievement-notice-mark, .achievement-notice-actions { position:relative; }
+.achievement-notice .achievement-notice-title:not(:empty) {
+  margin-bottom:4px;
+  color:#ffe1a2;
+  font-size:16px;
+  font-weight:800;
+  overflow-wrap:anywhere;
+}
+.achievement-notice-actions:not([hidden]) { grid-column:2; display:flex; flex-wrap:wrap; gap:8px; }
 @media (max-width:700px) {
   #achievements .collection-toolbar > * { min-width:0; max-width:100%; }
   .achievement-notice.is-visible { bottom:calc(84px + env(safe-area-inset-bottom)); }
