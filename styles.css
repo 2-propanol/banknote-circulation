@@ -18,7 +18,7 @@
 #publish-preview { white-space:pre-line; overflow-wrap:anywhere; }
 #publish-token { display:block; width:100%; }
 #publish-status { color:var(--coral); }
-.issue-filter { display:block; margin:12px 0; }
+.achievement-options { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; margin:12px 0; }
 .theme-row summary, .theme-row li { overflow-wrap:anywhere; }
 #achievements .collection-toolbar { flex-wrap:wrap; }
 #achievements .search-field { flex-basis:15rem; }

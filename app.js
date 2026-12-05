@@ -299,8 +299,11 @@ function announceAchievements(themes) {
   if (!themes.length) return;
   const title = `「${themes[0].title}」`;
   const subject = themes.length === 1 ? title : `${title}など${themes.length}件`;
+  showAchievementNotice(`${subject}の収集実績を達成しました。`);
+}
+function showAchievementNotice(message) {
   $("achievement-notice-message").textContent =
-    `${subject}の収集実績を達成しました。世界紙幣アーカイブの展示室で公開できるようになりました。`;
+    `${message}世界紙幣アーカイブの展示室で公開できるようになりました。`;
   $("achievement-notice-actions").hidden = false;
   const notice = $("achievement-notice");
   notice.classList.add("is-visible");
@@ -310,6 +313,7 @@ function announceAchievements(themes) {
       { duration: 480, easing: "ease-out" });
   }
 }
+$("preview-achievement").onclick = () => showAchievementNotice("【仮達成】「サンプルテーマ」の収集実績を達成しました。");
 $("achievement-notice-close").onclick = () => {
   $("achievement-notice").classList.remove("is-visible");
   $("achievement-notice-actions").hidden = true;
