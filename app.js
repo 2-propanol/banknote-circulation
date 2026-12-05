@@ -96,7 +96,7 @@ function renderPackageStudio(){
     const accepted=privateMarket.decisions[candidate.id]==="accepted";
     const itemNames=candidate.items.map(noteName).join(" / ");
     const priceBlock=observations.length?`<div class="price-bands"><div><span>早期</span><b>${yen.format(prices.quick)}</b></div><div class="recommended"><span>推奨</span><b>${yen.format(prices.recommended)}</b></div><div><span>長期</span><b>${yen.format(prices.patient)}</b></div></div><p class="price-evidence">成約証拠 ${observations.length}件 · 確信度 ${prices.confidence.level} · 最低線 ${yen.format(prices.floor)}</p>`:`<div class="unpriced"><b>価格は未算定</b><span>成約事例を入力すると価格帯を計算します</span></div>`;
-    return `<article class="package-card${accepted?" accepted":""}"><div class="package-top"><span class="proposal-tag">${accepted?"採用済み":"未確認の提案"}</span><small>${candidate.pieceCount} PIECES</small></div><h3>${esc(candidate.title)}</h3><p>${esc(candidate.reason)}</p><div class="package-items">${esc(itemNames)}</div>${priceBlock}<div class="package-actions"><button class="secondary-action" data-open-market="${esc(candidate.id)}">＋ 成約事例</button><button class="secondary-action" data-research="${esc(candidate.id)}">調査データ</button><button class="${accepted?"secondary-action":"primary-action"}" data-approve-package="${esc(candidate.id)}">${accepted?"採用を取消":"候補を採用"}</button>${observations.length?`<button class="text-action" data-clear-market="${esc(candidate.id)}">証拠を消去</button>`:""}</div></article>`;
+    return `<article class="package-card${accepted?" accepted":""}"><div class="package-top"><span class="proposal-tag">${accepted?"採用済み":"未確認の提案"}</span><small>${candidate.pieceCount}枚</small></div><h3>${esc(candidate.title)}</h3><div class="package-items">${esc(itemNames)}</div>${priceBlock}<div class="package-actions"><button class="secondary-action" data-open-market="${esc(candidate.id)}">＋ 成約事例</button><button class="secondary-action" data-research="${esc(candidate.id)}">調査データ</button><button class="${accepted?"secondary-action":"primary-action"}" data-approve-package="${esc(candidate.id)}">${accepted?"採用を取消":"候補を採用"}</button>${observations.length?`<button class="text-action" data-clear-market="${esc(candidate.id)}">証拠を消去</button>`:""}</div></article>`;
   }).join("");
 }
 function readPublicCollection(data){
@@ -170,7 +170,7 @@ function renderPublicCollection(){
   setText(totalPieces,"metric-quantity");
   setText(duplicatePieces,"metric-surplus","nav-surplus-count","pipeline-candidate");
   setText(duplicateItems.length,"surplus-count");
-  $("surplus-list").innerHTML=duplicateItems.length?duplicateItems.map(note=>`<article class="surplus-item">${visual(note)}<div><b>${esc(noteName(note))}</b><small>${esc(note.catalogNo||"未同定")} · 本蔵${note.collectionQty}枚 + 重複${note.duplicateQty}枚</small></div><span class="status">WBA · DUPLICATE</span></article>`).join(""):'<p class="empty-state">公開データ上の重複はありません。</p>';
+  $("surplus-list").innerHTML=duplicateItems.length?duplicateItems.map(note=>`<article class="surplus-item">${visual(note)}<div><b>${esc(noteName(note))}</b><small>${esc(note.catalogNo||"未同定")} · 本蔵${note.collectionQty}枚 + 重複${note.duplicateQty}枚</small></div></article>`).join(""):'<p class="empty-state">公開データ上の重複はありません。</p>';
   packageCandidates=FolioPricing.buildPackageCandidates(duplicateItems);
   renderPackageStudio();
   renderPrivateLedger();

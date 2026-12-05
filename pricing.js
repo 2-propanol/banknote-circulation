@@ -31,15 +31,15 @@
 
   function candidateId(type,items){return `${type}:${items.map(item=>item.id).sort().join("+")}`}
   function groupBy(items,key){return items.reduce((map,item)=>{const value=String(item[key]||"").trim();if(value)(map[value]??=[]).push(item);return map},{});}
-  function make(type,title,reason,items){return {id:candidateId(type,items),type,title,reason,items,pieceCount:items.length};}
+  function make(type,title,items){return {id:candidateId(type,items),type,title,items,pieceCount:items.length};}
 
   function buildPackageCandidates(items){
     const surplus=items.filter(item=>numeric(item.duplicateQty)>0),candidates=[];
-    Object.entries(groupBy(surplus,"country")).filter(([,group])=>group.length>=2).forEach(([country,group])=>candidates.push(make("country",`${country} セット`,"同一国の額面・年代を比較できる構成",group)));
-    Object.entries(groupBy(surplus,"region")).filter(([,group])=>group.length>=3).forEach(([region,group])=>candidates.push(make("region",`${region} 入門セット`,"地域を横断して収集を始めやすい構成",group.slice(0,8))));
-    Object.entries(groupBy(surplus,"currency")).filter(([,group])=>group.length>=2).forEach(([currency,group])=>candidates.push(make("currency",`${currency} 系列セット`,"同一通貨の変化を追える構成",group)));
-    if(surplus.length>=3)candidates.push(make("mixed","世界の紙幣 スターターセット","低価格帯の余剰を地域横断で紹介する構成",surplus.slice(0,8)));
-    surplus.slice(0,6).forEach(item=>candidates.push(make("single",`${item.country} ${item.denomination} ${item.currency}`,"比較可能な成約実績がある場合の単品候補",[item])));
+    Object.entries(groupBy(surplus,"country")).filter(([,group])=>group.length>=2).forEach(([country,group])=>candidates.push(make("country",`${country} セット`,group)));
+    Object.entries(groupBy(surplus,"region")).filter(([,group])=>group.length>=3).forEach(([region,group])=>candidates.push(make("region",`${region} セット`,group.slice(0,8))));
+    Object.entries(groupBy(surplus,"currency")).filter(([,group])=>group.length>=2).forEach(([currency,group])=>candidates.push(make("currency",`${currency} セット`,group)));
+    if(surplus.length>=3)candidates.push(make("mixed","紙幣セット",surplus.slice(0,8)));
+    surplus.slice(0,6).forEach(item=>candidates.push(make("single",`${item.country} ${item.denomination} ${item.currency}`,[item])));
     const seen=new Set();
     return candidates.filter(candidate=>{const signature=candidate.items.map(item=>item.id).sort().join("|");if(seen.has(signature))return false;seen.add(signature);return true}).slice(0,8);
   }
