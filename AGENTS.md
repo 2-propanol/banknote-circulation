@@ -6,7 +6,7 @@
 - URL obscurity is not authentication. Do not describe the randomized Pages URL as secure or private.
 - AI/OCR identification, catalog attribution, condition grading, and market pricing must remain suggestions until the user confirms them.
 - Preserve the core purpose: collecting is primary; selling is limited to surplus management.
-- FOLIO registers public accessions and selected achievement exhibits in the single shared collection served from `https://rune-markar.github.io/folio-7c4e19a2/data/collection.json`; join records by `items[].id`.
+- FOLIO registers public accessions in the single shared collection served from `https://rune-markar.github.io/folio-7c4e19a2/data/collection.json`; join records by `items[].id`. Both sites derive automatic exhibits from that published collection with the archive's `achievements.mjs`.
 - Keep the two-layer boundary: World Banknote Archive fields may be public, while acquisition cost, seller/buyer identity, storage, shipping, and sale accounting remain private overlays.
 - Use the registration preview, public field allowlist and SHA-conditional update in FOLIO. World Banknote Archive consumes the resulting public collection. Do not create bidirectional writes or two competing canonical datasets.
 

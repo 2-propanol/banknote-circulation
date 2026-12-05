@@ -1,4 +1,3 @@
-import { summarizeThemes } from "./achievements.mjs";
 import { japanBanknotes } from "./japan-banknotes.mjs";
 
 const repository = "https://api.github.com/repos/Rune-markar/folio-7c4e19a2";
@@ -49,29 +48,14 @@ export function applyChange(database, change) {
   if (database.schemaVersion !== 5 || !Array.isArray(database.items) || !Array.isArray(database.collectionIndex) ||
       database.runtime?.mediaDirectory !== "GitHub Pages（閲覧専用）" || database.trades?.length !== 0 || database.lots?.length !== 0)
     throw Error("共有台帳の形式が変わりました。登録を中断しました。");
-  if (change.kind === "register") {
-    const item = publicItem(change.draft, database);
-    const existing = database.items.find(row => row.id === item.id);
-    if (existing) {
-      if (Object.entries(item).every(([key, value]) => existing[key] === value)) return false;
-      throw Error("同じIDで異なる資料が登録済みです。");
-    }
-    database.items.unshift(item);
-  } else if (change.kind === "exhibit") {
-    const exhibits = database.achievementExhibits || [];
-    const previous = exhibits.find(row => row.id === change.id);
-    if (change.show) {
-      const { themes, legacy } = summarizeThemes(database, { includeLegacy: true });
-      const theme = [...themes, ...legacy].find(row => row.id === change.id);
-      if (theme?.status !== "complete") throw Error("最新の共有台帳では展示条件を満たしていません。");
-      if (previous) return false;
-      database.achievementExhibits = [...exhibits, {id: theme.id, title: theme.title, description: theme.scope,
-        noteIds: theme.issues.slice(0, theme.total ?? theme.issues.length).map(issue => issue.ownedItems[0].id)}];
-    } else {
-      if (!previous) return false;
-      database.achievementExhibits = exhibits.filter(row => row.id !== change.id);
-    }
-  } else throw Error("未対応の操作です。");
+  if (change.kind !== "register") throw Error("未対応の操作です。");
+  const item = publicItem(change.draft, database);
+  const existing = database.items.find(row => row.id === item.id);
+  if (existing) {
+    if (Object.entries(item).every(([key, value]) => existing[key] === value)) return false;
+    throw Error("同じIDで異なる資料が登録済みです。");
+  }
+  database.items.unshift(item);
   database.updatedAt = new Date().toISOString();
   return true;
 }
@@ -99,7 +83,7 @@ export async function saveSharedChange(token, change) {
   const database = JSON.parse(decode(content));
   if (applyChange(database, change)) {
     await request(file, {method: "PUT", body: JSON.stringify({
-      branch: "main", sha: entry.sha, message: change.kind === "register" ? "Register a public collection item" : "Update an achievement exhibit",
+      branch: "main", sha: entry.sha, message: "Register a public collection item",
       content: encode(JSON.stringify(database, null, 2) + "\n")
     })});
   }

@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { applyChange } from "../shared-collection.mjs";
-import { summarizeThemes } from "../achievements.mjs";
 
 function database() {
   return { schemaVersion: 5, items: [], collectionIndex: [{country: "日本", region: "東アジア"}],
@@ -23,53 +22,21 @@ test("共有登録を再送しても1件だけ保存し、私有データを送�
   assert.doesNotMatch(JSON.stringify(db), /private|acquisition|54321/);
 });
 
-test("最新所蔵で再判定し、枚数や未保有券を達成数に含めない", () => {
+test("所蔵登録は旧展示の履歴を保持し、手動展示の書き込みは受け付けない", () => {
   const db = database();
-  applyChange(db, {kind: "register", draft});
-  db.items.push({id: "five", type: "banknote", country: "日本", japanIssueId: "f-5000", duplicateQty: 1},
-    {id: "ten", type: "banknote", country: "日本", title: "F一万円券", year: 2024, collectionQty: 0});
-  const exhibit = {kind: "exhibit", id: "boj-f", show: true};
-  assert.throws(() => applyChange(db, exhibit), /条件/);
-  const theme = summarizeThemes(db).themes.find(({id}) => id === "boj-f");
-  assert.equal(theme.ownedCount, 2);
-  db.items[2].collectionQty = 1;
-  assert.ok(applyChange(db, exhibit));
-  assert.equal(applyChange(db, exhibit), false);
-  assert.deepEqual(db.achievementExhibits[0].noteIds, ["ten", "five", db.items[0].id]);
-  assert.ok(applyChange(db, {...exhibit, show: false}));
-  assert.deepEqual(db.achievementExhibits, []);
+  const saved = [{id: "boj-f", title: "旧展示", noteIds: ["public-item"]}];
+  db.achievementExhibits = structuredClone(saved);
+  assert.equal(applyChange(db, {kind: "register", draft}), true);
+  assert.deepEqual(db.achievementExhibits, saved);
+  assert.throws(() => applyChange(db, {kind: "exhibit", id: "boj-f", show: false}), /未対応/);
+  assert.deepEqual(db.achievementExhibits, saved);
 });
 
-test("代表資料の参照を明示した5ユーロ券だけを数える", () => {
+test("参照券種の指定は第1シリーズの5ユーロ券として台帳に保存する", () => {
   const db = database();
-  const euro = { ...draft, country: "ドイツ", currency: "ユーロ", denomination: "5", year: "2002", japanIssueId: "" };
-  applyChange(db, {kind: "register", draft: euro});
-  const action = {kind: "exhibit", id: "de-euro-example", show: true};
-  assert.throws(() => applyChange(db, action));
-  euro.id = "local-22222222-2222-4222-8222-222222222222";
-  euro.referenceId = "euro-first-five";
-  applyChange(db, {kind: "register", draft: euro});
-  assert.ok(applyChange(db, action));
-  assert.deepEqual(db.achievementExhibits[0].noteIds, [db.items[0].id]);
-});
-
-test("海外の展示は識別できる5券種で解放し、旧展示も終了できる", () => {
-  const db = database();
-  const action = {kind: "exhibit", id: "world-de", show: true};
-  db.items = ["1", "2", "3", "4"].map(denomination => ({
-    id: `de-${denomination}`, title: `${denomination}マルク`, type: "banknote",
-    country: "ドイツ（ヴァイマル共和国）", currency: "マルク", denomination,
-    year: "1923", collectionQty: 1, catalogNumber: `P#${denomination}`
-  }));
-  db.items.push({...db.items[0], id: "duplicate", country: "ドイツ", collectionQty: 10},
-    {...db.items[1], id: "uncatalogued", catalogNumber: ""},
-    {...db.items[2], id: "sold", denomination: "5", catalogNumber: "P#5", collectionQty: 0});
-  assert.throws(() => applyChange(db, action), /条件/);
-  db.items.at(-1).collectionQty = 1;
-  assert.equal(applyChange(db, action), true);
-  assert.deepEqual(db.achievementExhibits[0].noteIds, ["de-1", "de-2", "de-3", "de-4", "sold"]);
-  assert.equal(applyChange(db, action), false);
-  db.achievementExhibits.push({ id: "motif-shotoku", title: "旧展示", noteIds: ["de-1"] });
-  assert.equal(applyChange(db, {kind: "exhibit", id: "motif-shotoku", show: false}), true);
-  assert.equal(db.achievementExhibits.length, 1);
+  const euro = { ...draft, country: "ドイツ", currency: "ユーロ", denomination: "5", year: "2002",
+    japanIssueId: "", referenceId: "euro-first-five" };
+  assert.throws(() => applyChange(db, {kind: "register", draft: {...euro, denomination: "10"}}), /ユーロ/);
+  assert.equal(applyChange(db, {kind: "register", draft: euro}), true);
+  assert.equal(db.items[0].referenceId, "euro-first-five");
 });
