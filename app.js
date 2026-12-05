@@ -45,6 +45,29 @@ function saveMarket(){
 }
 function esc(value){return String(value??"").replace(/[&<>'"]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[char]))}
 function noteName(note){return `${note.country} ${note.denomination} ${note.currency}`}
+
+const countryCodes = new Map(Object.entries({
+  アメリカ: "US", アメリカ合衆国: "US", アルゼンチン: "AR", アンゴラ: "AO", イギリス: "GB", イタリア: "IT",
+  ウクライナ: "UA", ウズベキスタン: "UZ", エジプト: "EG", エリトリア: "ER", オランダ: "NL", オーストラリア: "AU",
+  オーストリア: "AT", オーストリア共和国: "AT", カザフスタン: "KZ", カナダ: "CA", ガイアナ: "GY", キルギス: "KG",
+  ギニア: "GN", ギニアビサウ: "GW", クロアチア: "HR", ケニア: "KE", シリア: "SY", スウェーデン: "SE",
+  スペイン: "ES", ソマリア: "SO", タジキスタン: "TJ", チリ: "CL", デンマーク: "DK", トルクメニスタン: "TM",
+  トルコ: "TR", トルコ共和国: "TR", ドイツ: "DE", ハンガリー: "HU", バーレーン: "BH", フィリピン: "PH",
+  フィンランド: "FI", フィンランド共和国: "FI", フランス: "FR", フランス共和国: "FR", ブラジル: "BR",
+  ブルガリア: "BG", ブルンジ: "BI", ベネズエラ: "VE", ベラルーシ: "BY", ペルー: "PE", ホンジュラス: "HN",
+  ポーランド: "PL", マラウイ: "MW", マレーシア: "MY", ミャンマー: "MM", メキシコ: "MX", モルドバ: "MD",
+  モンゴル: "MN", ルーマニア: "RO", レバノン: "LB", ロシア: "RU", ロシア連邦: "RU", 台湾: "TW", 中華民国: "TW",
+  北マケドニア: "MK", 南アフリカ: "ZA", 南アフリカ共和国: "ZA", 南スーダン: "SS", 日本: "JP", 北朝鮮: "KP",
+  朝鮮民主主義人民共和国: "KP", 香港: "HK", 欧州連合: "EU", ユーロ圏: "EU"
+}));
+
+function countryFlag(country) {
+  const code = countryCodes.get(country.trim());
+  if (!code) return "";
+  // ISO region codes become flag emoji as pairs of Unicode regional indicators.
+  const base = 0x1f1e6 - "A".charCodeAt(0);
+  return String.fromCodePoint(base + code.charCodeAt(0), base + code.charCodeAt(1));
+}
 function colors(note){return palette[Math.abs([...note.id].reduce((sum,char)=>sum+char.charCodeAt(0),0))%palette.length]}
 function imageUrl(path){if(!path)return "";try{return new URL(path,PUBLIC_SITE).href}catch{return ""}}
 function visual(note){
@@ -157,9 +180,35 @@ function renderCollection(){
     return [note.country,note.region,note.currency,note.denomination,note.year,note.catalogNo,note.series]
       .join(" ").toLowerCase().includes(query);
   });
-  $("collection-grid").innerHTML=shown.map(note=>`<article class="note-card">${visual(note)}<div class="note-info"><h3>${esc(noteName(note))}</h3><p>${esc(note.year||"年不明")} · ${esc(note.catalogNo||"未同定")}</p><div class="note-meta"><div><span>状態 / 枚数</span><b>${esc(note.condition)} · ${note.quantity}枚</b></div><div><span>重複</span><b>${note.duplicateQty||0}枚</b></div></div><div class="note-actions"><span class="status">${note.source==="world-banknote-archive"?"WBA · ":""}${esc(note.status)}</span>${note.source==="world-banknote-archive"?`<a class="delete" href="${PUBLIC_SITE}?note=${encodeURIComponent(note.id)}">参照 ↗</a>`:`<button class="delete" data-share="${esc(note.id)}">共有台帳に登録</button><button class="delete" data-delete="${esc(note.id)}">削除</button>`}</div></div></article>`).join("");
+  $("collection-grid").innerHTML=shown.map(collectionCard).join("");
   $("empty-state").hidden=shown.length>0;
 }
+function collectionCard(note) {
+  const title = [note.denomination, note.currency].filter(Boolean).join(" ");
+  const image = Number(note.quantity) > 0 ? imageUrl(note.imageFront || note.imageBack) : "";
+  const imageLabel = title ? `${title}の券面` : "紙幣の券面";
+  const country = String(note.country || "");
+  const flag = countryFlag(country);
+  const fromArchive = note.source === "world-banknote-archive";
+  const actions = fromArchive
+    ? `<a class="delete" href="${PUBLIC_SITE}?note=${encodeURIComponent(note.id)}">参照 ↗</a>`
+    : `<button class="delete" data-share="${esc(note.id)}">共有台帳に登録</button><button class="delete" data-delete="${esc(note.id)}">削除</button>`;
+
+  return `<article class="note-card">
+    ${image ? `<img class="collection-note-image" src="${esc(image)}" alt="${esc(imageLabel)}" loading="lazy">` : ""}
+    <div class="note-info">
+      <h3>${esc(title || "額面不明")}</h3>
+      ${country ? `<p class="note-country">${flag ? `<span class="note-flag" aria-hidden="true">${flag}</span>` : ""}${esc(country)}</p>` : ""}
+      <p>${esc(note.year || "年不明")} · ${esc(note.catalogNo || "未同定")}</p>
+      <div class="note-meta">
+        <div><span>状態 / 枚数</span><b>${esc(note.condition)} · ${esc(note.quantity)}枚</b></div>
+        <div><span>重複</span><b>${esc(note.duplicateQty || 0)}枚</b></div>
+      </div>
+      <div class="note-actions"><span class="status">${fromArchive ? "WBA · " : ""}${esc(note.status)}</span>${actions}</div>
+    </div>
+  </article>`;
+}
+
 function showView(view){
   const safe=["dashboard","collection","surplus","records","achievements"].includes(view)?view:"dashboard";
   document.querySelectorAll("[data-view]").forEach(element=>element.classList.toggle("active",element.dataset.view===safe));
@@ -306,6 +355,9 @@ $("theme-list").addEventListener("click", event => {
   const button = event.target.closest("[data-exhibit-id]");
   if (button) preparePublish({kind: "exhibit", id: button.dataset.exhibitId, show: button.dataset.show === "true"});
 });
+$("collection-grid").addEventListener("error", event => {
+  if (event.target.matches(".collection-note-image")) event.target.hidden = true;
+}, true);
 $("collection-grid").addEventListener("click", event => {
   const button = event.target.closest("[data-share]");
   if (button) preparePublish({kind: "register", draft: privateNotes.find(row => row.id === button.dataset.share)});
