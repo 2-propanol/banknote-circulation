@@ -1,3 +1,8 @@
+import { japanBanknotes } from "./japan-banknotes.mjs";
+import { themeCategories } from "./japan-collection-themes.mjs";
+import { summarizeThemes } from "./achievements.mjs";
+import { saveSharedChange, publicItem } from "./shared-collection.mjs";
+
 const PUBLIC_SITE="https://rune-markar.github.io/folio-7c4e19a2/";
 const PUBLIC_DATA_URL=new URL("data/collection.json",PUBLIC_SITE).href;
 const PRIVATE_KEY="banknote-circulation-ledger-v1";
@@ -43,6 +48,7 @@ function noteName(note){return `${note.country} ${note.denomination} ${note.curr
 function colors(note){return palette[Math.abs([...note.id].reduce((sum,char)=>sum+char.charCodeAt(0),0))%palette.length]}
 function imageUrl(path){if(!path)return "";try{return new URL(path,PUBLIC_SITE).href}catch{return ""}}
 function visual(note){
+  if (Number(note.quantity) <= 0) return "";
   const [a,b]=colors(note),front=imageUrl(note.imageFront);
   return `<div class="note-visual${front?" has-image":""}" style="--note-a:${a};--note-b:${b}">${front?`<img src="${esc(front)}" alt="" loading="lazy">`:""}<small>${esc(note.country)} · ${esc(note.catalogNo||"UNLISTED")}</small><b>${esc(note.denomination)}</b></div>`;
 }
@@ -79,24 +85,32 @@ function readPublicCollection(data){
     items:data.items.map(normalizePublic)
   };
 }
+let sharedDatabase;
+function acceptCollection(data) {
+  if (sharedDatabase && Date.parse(sharedDatabase.updatedAt) > Date.parse(data.updatedAt)) return;
+  publicDatabase=readPublicCollection(data);
+  sharedDatabase=data;
+  analysis=summarizeThemes(data);
+  try { localStorage.setItem(PUBLIC_CACHE_KEY, JSON.stringify(data)); } catch {}
+}
 async function syncPublicCollection(){
   const state=$("sync-state");state.className="";state.innerHTML="<i></i> 同期中";setText("公開サイトを確認しています","sync-updated");
   try{
     const response=await fetch(PUBLIC_DATA_URL,{cache:"no-store"});
     if(!response.ok)throw new Error(`HTTP ${response.status}`);
     const data=await response.json();
-    publicDatabase=readPublicCollection(data);
-    try{localStorage.setItem(PUBLIC_CACHE_KEY,JSON.stringify(data))}catch{}
+    acceptCollection(data);
     state.innerHTML="<i></i> 同期済み";
-    setText(`schema v${data.schemaVersion} · 更新 ${data.updatedAt||"不明"}`,"sync-updated");
+    setText(`schema v${publicDatabase.schemaVersion} · 更新 ${publicDatabase.updatedAt||"不明"}`,"sync-updated");
   }catch(error){
-    try{publicDatabase=readPublicCollection(readStorage(PUBLIC_CACHE_KEY))}catch{}
+    try{acceptCollection(readStorage(PUBLIC_CACHE_KEY))}catch{}
     state.className="error";state.innerHTML="<i></i> 同期エラー";
     setText(publicDatabase.items.length?"前回取得データを表示中":"公開データを取得できません","sync-updated");
   }
   renderPublicCollection();
 }
 function renderPublicCollection(){
+  renderAchievements();
   const publicItems=publicDatabase.items;
   const duplicateItems=publicItems.filter(note=>note.duplicateQty>0);
   const totalPieces=publicItems.reduce((sum,note)=>sum+note.quantity,0);
@@ -135,17 +149,19 @@ function renderPrivateLedger(){
 function renderCollection(){
   const query=$("search").value.trim().toLowerCase();
   const status=$("status-filter").value;
-  const shown=[...publicDatabase.items,...privateNotes].filter(note=>{
+  const ids = new Set(publicDatabase.items.map(note => note.id));
+  const localOnly = privateNotes.filter(note => !ids.has(String(note.id).replace(/^local-/, "folio-")));
+  const shown=[...publicDatabase.items,...localOnly].filter(note=>{
     if(status&&note.status!==status)return false;
     if(!query)return true;
     return [note.country,note.region,note.currency,note.denomination,note.year,note.catalogNo,note.series]
       .join(" ").toLowerCase().includes(query);
   });
-  $("collection-grid").innerHTML=shown.map(note=>`<article class="note-card">${visual(note)}<div class="note-info"><h3>${esc(noteName(note))}</h3><p>${esc(note.year||"年不明")} · ${esc(note.catalogNo||"未同定")}</p><div class="note-meta"><div><span>状態 / 枚数</span><b>${esc(note.condition)} · ${note.quantity}枚</b></div><div><span>重複</span><b>${note.duplicateQty||0}枚</b></div></div><div class="note-actions"><span class="status">${note.source==="world-banknote-archive"?"WBA · ":""}${esc(note.status)}</span>${note.source==="world-banknote-archive"?`<a class="delete" href="${PUBLIC_SITE}">参照 ↗</a>`:`<button class="delete" data-delete="${esc(note.id)}">削除</button>`}</div></div></article>`).join("");
+  $("collection-grid").innerHTML=shown.map(note=>`<article class="note-card">${visual(note)}<div class="note-info"><h3>${esc(noteName(note))}</h3><p>${esc(note.year||"年不明")} · ${esc(note.catalogNo||"未同定")}</p><div class="note-meta"><div><span>状態 / 枚数</span><b>${esc(note.condition)} · ${note.quantity}枚</b></div><div><span>重複</span><b>${note.duplicateQty||0}枚</b></div></div><div class="note-actions"><span class="status">${note.source==="world-banknote-archive"?"WBA · ":""}${esc(note.status)}</span>${note.source==="world-banknote-archive"?`<a class="delete" href="${PUBLIC_SITE}?note=${encodeURIComponent(note.id)}">参照 ↗</a>`:`<button class="delete" data-share="${esc(note.id)}">共有台帳に登録</button><button class="delete" data-delete="${esc(note.id)}">削除</button>`}</div></div></article>`).join("");
   $("empty-state").hidden=shown.length>0;
 }
 function showView(view){
-  const safe=["dashboard","collection","surplus","records"].includes(view)?view:"dashboard";
+  const safe=["dashboard","collection","surplus","records","achievements"].includes(view)?view:"dashboard";
   document.querySelectorAll("[data-view]").forEach(element=>element.classList.toggle("active",element.dataset.view===safe));
   document.querySelectorAll("[data-view-link]").forEach(element=>element.classList.toggle("active",element.dataset.viewLink===safe));
   if(location.hash!==`#${safe}`)history.replaceState(null,"",`#${safe}`);
@@ -167,11 +183,14 @@ document.addEventListener("click",event=>{
   const clearButton=event.target.closest("[data-clear-market]");if(clearButton&&confirm("この候補の成約証拠をすべて消去しますか？")){privateMarket.observations=privateMarket.observations.filter(row=>row.candidateId!==clearButton.dataset.clearMarket);saveMarket();toast("成約証拠を消去しました")}
 });
 document.querySelectorAll("[data-open-register]").forEach(button=>button.addEventListener("click",()=>$("register-dialog").showModal()));
-document.querySelector("[data-close-register]").addEventListener("click",()=>$("register-dialog").close());
+document.querySelectorAll("[data-close-register]").forEach(button=>button.addEventListener("click",()=>$("register-dialog").close()));
 $("register-form").addEventListener("submit",event=>{
   event.preventDefault();const form=new FormData(event.currentTarget);
-  privateNotes.unshift({id:`local-${crypto.randomUUID()}`,source:"local",country:form.get("country"),currency:form.get("currency"),denomination:form.get("denomination"),year:form.get("year"),catalogNo:form.get("catalogNo"),condition:form.get("condition"),quantity:Number(form.get("quantity")),collectionQty:Number(form.get("quantity")),duplicateQty:0,status:"Local Draft",acquisitionCost:Number(form.get("acquisitionCost")),acquisitionPurpose:form.get("acquisitionPurpose"),salePrice:0,feesShipping:0,soldAt:""});
-  savePrivate();event.currentTarget.reset();$("register-dialog").close();showView("collection");toast("ローカル下書きとして登録しました");
+  const issue = form.get("issue");
+  const draft = {japanIssueId:issue === "euro-first-five" ? "" : issue, referenceId:issue === "euro-first-five" ? issue : "", id:`local-${crypto.randomUUID()}`,source:"local",country:form.get("country"),currency:form.get("currency"),denomination:form.get("denomination"),year:form.get("year"),catalogNo:form.get("catalogNo"),condition:form.get("condition"),quantity:Number(form.get("quantity")),collectionQty:Number(form.get("quantity"))-Number(form.get("duplicateQty")),duplicateQty:Number(form.get("duplicateQty")),status:"Local Draft",acquisitionCost:Number(form.get("acquisitionCost")),acquisitionPurpose:form.get("acquisitionPurpose"),salePrice:0,feesShipping:0,soldAt:""};
+  try { publicItem(draft, sharedDatabase || {collectionIndex: []}); } catch (error) { toast(error.message); return; }
+  privateNotes.unshift(draft);
+  savePrivate();event.currentTarget.reset();$("register-dialog").close();showView("collection");preparePublish({kind:"register", draft});
 });
 document.querySelector("[data-close-market]").addEventListener("click",()=>$("market-dialog").close());
 $("market-form").addEventListener("submit",event=>{
@@ -214,6 +233,113 @@ $("reset-demo").addEventListener("click",()=>{
   savePrivate();
   toast("ローカルデータを消去しました");
 });
+const issueSelect = $("register-form").elements.issue;
+for (const issue of japanBanknotes) issueSelect.add(new Option(issue.title + " · " + issue.year, issue.id));
+issueSelect.add(new Option("第1シリーズ 5ユーロ券", "euro-first-five"));
+for (const [key, label] of Object.entries(themeCategories)) $("theme-category").add(new Option(label, key));
+
+let analysis;
+let themePage = 0;
+const themesPerPage = 8;
+let pendingChange;
+function renderAchievements() {
+  if (!analysis) {
+    $("theme-pages").hidden = true;
+    $("achievement-summary").textContent = "共有台帳を読み込むと実績を確認できます。";
+    return;
+  }
+  const complete = analysis.themes.filter(theme => theme.status === "complete").length;
+  const recommendation = analysis.themes.find(theme => theme.id === analysis.recommendedThemeId);
+  $("achievement-summary").textContent = analysis.themes.length + "テーマ中 " + complete + "件達成" +
+    (recommendation ? " · 次の候補「" + recommendation.title + "」まで残り" + recommendation.remaining + "券種" : "") +
+    (analysis.unlinked.length ? " · 券種未照合の日本紙幣 " + analysis.unlinked.length + "件" : "");
+  const status = $("theme-status").value, category = $("theme-category").value;
+  const query = $("theme-search").value.trim().normalize("NFKC").toLowerCase();
+  const visible = analysis.themes.filter(theme => (!status || theme.status === status) &&
+    (!category || theme.category === category) && (theme.title + theme.scope).normalize("NFKC").toLowerCase().includes(query));
+  const recommended = visible.findIndex(row => row.id === analysis.recommendedThemeId);
+  if (recommended > 0) visible.unshift(...visible.splice(recommended, 1));
+  themePage = Math.max(0, Math.min(themePage, Math.ceil(visible.length / themesPerPage) - 1));
+  const start = themePage * themesPerPage;
+  const page = visible.slice(start, start + themesPerPage);
+  $("theme-pages").hidden = !visible.length;
+  $("theme-prev").disabled = themePage === 0;
+  $("theme-next").disabled = start + page.length >= visible.length;
+  $("theme-count").textContent = visible.length + "件中 " + (start+1) + "～" + (start+page.length) + "件";
+  const labels = {complete: "達成", "in-progress": "収集中", unstarted: "未着手"};
+  const published = new Set((sharedDatabase.achievementExhibits || []).map(row => row.id));
+  const opened = new Set([...$("theme-list").querySelectorAll("details[open]")].map(row => row.dataset.theme));
+  $("theme-list").innerHTML = page.map(theme => {
+    const showing = published.has(theme.id);
+    const issueFilter = $("issue-status").value;
+    const issues = theme.issues.filter(issue => !issueFilter || (issueFilter === "owned") === Boolean(issue.ownedItems.length)).map(issue => '<li>' + esc(issue.title) + '（' + issue.year + '） · ' +
+      (issue.ownedItems.length ? `<a href="${PUBLIC_SITE}?note=${encodeURIComponent(issue.ownedItems[0].id)}">確認済み · 収蔵品を見る</a>` : '未確認') + '</li>').join("");
+    return `<details class="theme-row" data-theme="${theme.id}" ${opened.has(theme.id) ? "open" : ""}><summary>${esc(theme.title)} · ${labels[theme.status]} ${theme.ownedCount}/${theme.total}券種${showing ? " · 展示中" : ""}</summary>
+      <p>${esc(theme.scope)} <a href="${esc(theme.source || analysis.source)}">券種の出典</a></p>
+      <progress value="${theme.ownedCount}" max="${theme.total}" aria-label="収集進捗"></progress>
+      ${theme.status === "complete" || showing ? `<button type="button" class="secondary-action" data-exhibit-id="${esc(theme.id)}" data-show="${!showing}">${showing ? "展示を終了する" : "アーカイブに展示する"}</button>` : ""}
+      <ul>${issues || "<li>該当する券種はありません。</li>"}</ul></details>`;
+  }).join("") || '<p>条件に合う実績はありません。</p>';
+}
+for (const id of ["theme-status", "theme-search", "theme-category", "issue-status"]) $(id).addEventListener("input", () => { themePage = 0; renderAchievements(); });
+$("theme-prev").onclick = () => { themePage--; renderAchievements(); };
+$("theme-next").onclick = () => { themePage++; renderAchievements(); };
+
+function preparePublish(change) {
+  let preview;
+  if (change.kind === "register") {
+    try {
+      const item = publicItem(change.draft, sharedDatabase || {collectionIndex: []});
+      preview = [item.country, item.region, item.title, item.currency, item.denomination, item.year, item.catalogNumber, item.condition,
+        "本蔵" + item.collectionQty + "枚・重複" + item.duplicateQty + "枚"].filter(Boolean).join(" · ") + "\n取得原価・取得目的は端末内に保存します。";
+    } catch (error) { toast(error.message); return; }
+  } else {
+    preview = analysis.themes.find(theme => theme.id === change.id).title;
+  }
+  pendingChange = change;
+  $("publish-title").textContent = change.kind === "register" ? "所蔵情報を公開する" : change.show ? "実績を展示する" : "展示を終了する";
+  $("publish-preview").textContent = preview;
+  $("publish-status").textContent = "";
+  $("publish-dialog").showModal();
+}
+$("theme-list").addEventListener("click", event => {
+  const button = event.target.closest("[data-exhibit-id]");
+  if (button) preparePublish({kind: "exhibit", id: button.dataset.exhibitId, show: button.dataset.show === "true"});
+});
+$("collection-grid").addEventListener("click", event => {
+  const button = event.target.closest("[data-share]");
+  if (button) preparePublish({kind: "register", draft: privateNotes.find(row => row.id === button.dataset.share)});
+});
+const publishForm = $("publish-form");
+let saving = false;
+for (const button of publishForm.querySelectorAll("[data-close-publish]")) button.onclick = () => $("publish-dialog").close();
+$("publish-dialog").addEventListener("cancel", event => { if (saving) event.preventDefault(); });
+$("publish-dialog").addEventListener("close", () => { publishForm.reset(); pendingChange = null; });
+publishForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (saving || !pendingChange) return;
+  saving = true;
+  const token = $("publish-token").value.trim();
+  $("publish-token").value = "";
+  for (const button of publishForm.querySelectorAll("button")) button.disabled = true;
+  $("publish-status").textContent = "共有台帳を更新中…";
+  try {
+    const database = await saveSharedChange(token, pendingChange);
+    acceptCollection(database);
+    renderPublicCollection();
+    $("sync-updated").textContent = "共有台帳を保存しました。展示室には Pages 更新後に反映されます。";
+    $("sync-state").textContent = "保存済み";
+    $("publish-dialog").close();
+    toast("共有台帳を更新しました");
+  } catch (error) {
+    $("publish-status").textContent = error.message;
+  } finally {
+    saving = false;
+    for (const button of publishForm.querySelectorAll("button")) button.disabled = false;
+  }
+});
+
+try { const cache = readStorage(PUBLIC_CACHE_KEY); if (cache) acceptCollection(cache); } catch {}
 addEventListener("hashchange",()=>showView(location.hash.slice(1)));
 showView(location.hash.slice(1));
 renderPublicCollection();

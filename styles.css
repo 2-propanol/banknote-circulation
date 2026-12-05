@@ -10,3 +10,19 @@
 @media(max-width:900px){.package-grid{grid-template-columns:1fr}}
 .policy-note{margin:0 0 20px;padding:10px 12px;background:#211b12;border:1px solid #453720;border-radius:8px;color:#b9aa91;font-size:9px}.policy-note b{color:#ffd38a}
 @media(max-width:700px){.package-studio{padding:18px 14px}.studio-heading{flex-direction:column;gap:10px}.package-card{padding:15px}.package-actions{display:grid;grid-template-columns:1fr 1fr}.package-actions button{width:100%}.package-actions .text-action{grid-column:1/-1}.price-bands b{font-size:12px}.market-candidate-summary{align-items:start;flex-direction:column;gap:3px}}
+#theme-list { display:grid; gap:10px; }
+.theme-row { padding:14px 18px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+.theme-row summary { cursor:pointer; }
+.theme-row progress { width:100%; accent-color:var(--acid); }
+.theme-row li { margin-block:5px; }
+#publish-preview { white-space:pre-line; overflow-wrap:anywhere; }
+#publish-token { display:block; width:100%; }
+#publish-status { color:var(--coral); }
+.issue-filter { display:block; margin:12px 0; }
+.theme-row summary, .theme-row li { overflow-wrap:anywhere; }
+@media (max-width:700px) {
+  #achievements .collection-toolbar { flex-wrap:wrap; }
+  #achievements .collection-toolbar > * { min-width:0; max-width:100%; }
+}
+
+#theme-pages:not([hidden]) { display:flex; align-items:center; gap:14px; margin-block:16px; }
