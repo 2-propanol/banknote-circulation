@@ -185,8 +185,6 @@ function renderCollection(){
 }
 function collectionCard(note) {
   const title = [note.denomination, note.currency].filter(Boolean).join(" ");
-  const image = Number(note.quantity) > 0 ? imageUrl(note.imageFront || note.imageBack) : "";
-  const imageLabel = title ? `${title}の券面` : "紙幣の券面";
   const country = String(note.country || "");
   const flag = countryFlag(country);
   const fromArchive = note.source === "world-banknote-archive";
@@ -195,7 +193,7 @@ function collectionCard(note) {
     : `<button class="delete" data-share="${esc(note.id)}">共有台帳に登録</button><button class="delete" data-delete="${esc(note.id)}">削除</button>`;
 
   return `<article class="note-card">
-    ${image ? `<img class="collection-note-image" src="${esc(image)}" alt="${esc(imageLabel)}" loading="lazy">` : ""}
+    ${visual(note)}
     <div class="note-info">
       <h3>${esc(title || "額面不明")}</h3>
       ${country ? `<p class="note-country">${flag ? `<span class="note-flag" aria-hidden="true">${flag}</span>` : ""}${esc(country)}</p>` : ""}
@@ -355,9 +353,6 @@ $("theme-list").addEventListener("click", event => {
   const button = event.target.closest("[data-exhibit-id]");
   if (button) preparePublish({kind: "exhibit", id: button.dataset.exhibitId, show: button.dataset.show === "true"});
 });
-$("collection-grid").addEventListener("error", event => {
-  if (event.target.matches(".collection-note-image")) event.target.hidden = true;
-}, true);
 $("collection-grid").addEventListener("click", event => {
   const button = event.target.closest("[data-share]");
   if (button) preparePublish({kind: "register", draft: privateNotes.find(row => row.id === button.dataset.share)});
