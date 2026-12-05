@@ -56,7 +56,14 @@
   <section class="surface privacy-panel"><span class="privacy-lock">⌾</span><p class="kicker">TWO-LAYER DATA</p><h2>公開情報と私有情報を分離。</h2><p>所蔵情報は公開サイトから読み込み、取得原価・売却情報はこのブラウザ内だけに保存します。</p><ul><li>✓ 選択した所蔵情報だけ公開</li><li>✓ 私有データはJSONで持ち出し可能</li><li>✓ 共通IDで所蔵品と実績を照合</li></ul></section></div>
   <section class="surface data-panel"><div><p class="kicker">DATA OWNERSHIP</p><h2>バックアップと復元</h2><p>端末変更に備えて、定期的にJSONを書き出してください。</p></div><div class="data-actions"><button class="secondary-action" id="export-data">↓ JSONを書き出す</button><label class="secondary-action" for="import-data">↑ JSONを読み込む</label><input id="import-data" type="file" accept="application/json" hidden><button class="danger-action" id="reset-demo">デモへ戻す</button></div></section>
 </section></main>
-<nav class="bottom-nav" aria-label="モバイルメニュー"><a href="#dashboard" data-view-link="dashboard"><span>⌂</span><b>ホーム</b></a><a href="#collection" data-view-link="collection"><span>▱</span><b>所蔵</b></a><button class="bottom-add" data-open-register aria-label="紙幣を登録">＋</button><a href="#surplus" data-view-link="surplus"><span>↗</span><b>余剰</b></a><a href="#records" data-view-link="records"><span>≋</span><b>収支</b></a></nav>
+<nav class="bottom-nav" aria-label="モバイルメニュー">
+  <a href="#dashboard" data-view-link="dashboard"><span>⌂</span><b>ホーム</b></a>
+  <a href="#collection" data-view-link="collection"><span>▱</span><b>所蔵</b></a>
+  <a href="#achievements" data-view-link="achievements"><span aria-hidden="true">🏆</span><b>収集実績</b></a>
+  <button class="bottom-add" data-open-register aria-label="紙幣を登録">＋</button>
+  <a href="#surplus" data-view-link="surplus"><span>↗</span><b>余剰</b></a>
+  <a href="#records" data-view-link="records"><span>≋</span><b>収支</b></a>
+</nav>
 </div>
 <dialog id="register-dialog"><form method="dialog" id="register-form"><div class="dialog-heading"><div><p class="kicker">ADD TO ARCHIVE</p><h2>紙幣を登録</h2></div><button class="dialog-close" type="button" data-close-register aria-label="閉じる">×</button></div><p class="form-note">入力は下書きに保存します。次の画面で公開項目を確認して共有台帳に登録できます。</p><div class="form-grid">
 <label>国・地域<input name="country" required placeholder="例：フランス"></label><label>通貨<input name="currency" required placeholder="例：フラン"></label><label>額面<input name="denomination" required placeholder="例：50"></label><label>発行年<input name="year" inputmode="numeric" placeholder="例：1992"></label><label>カタログ番号<input name="catalogNo" placeholder="例：P-157"></label><label>状態<select name="condition"><option>UNC</option><option>AU</option><option>XF</option><option>VF</option><option>F</option><option>G</option></select></label><label>枚数<input name="quantity" type="number" min="1" value="1" required></label><label>うち重複枚数<input name="duplicateQty" type="number" min="0" value="0" required></label><label>照合した券種<select name="issue"><option value="">未指定</option></select></label><label>取得原価（円）<input name="acquisitionCost" type="number" min="0" value="0"></label><label>取得目的<select name="acquisitionPurpose"><option>自己コレクション</option><option>セット購入に伴う余剰</option><option>交換</option><option>贈与等</option><option>販売を予定した取得</option></select></label>
