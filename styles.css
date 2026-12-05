@@ -10,7 +10,10 @@
 @media(max-width:900px){.package-grid{grid-template-columns:1fr}}
 .policy-note{margin:0 0 20px;padding:10px 12px;background:#211b12;border:1px solid #453720;border-radius:8px;color:#b9aa91;font-size:9px}.policy-note b{color:#ffd38a}
 @media(max-width:700px){.package-studio{padding:18px 14px}.studio-heading{flex-direction:column;gap:10px}.package-card{padding:15px}.package-actions{display:grid;grid-template-columns:1fr 1fr}.package-actions button{width:100%}.package-actions .text-action{grid-column:1/-1}.price-bands b{font-size:12px}.market-candidate-summary{align-items:start;flex-direction:column;gap:3px}}
-#theme-list { display:grid; gap:10px; }
+#theme-list { display:grid; gap:18px; }
+.theme-group, .theme-children { display:grid; gap:8px; }
+.theme-group h2 { margin:0; font-size:1.05rem; }
+.theme-children { margin-top:10px; padding-inline-start:8px; border-inline-start:2px solid var(--line); }
 .theme-row { padding:14px 18px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
 .theme-row summary { cursor:pointer; }
 .theme-row progress { width:100%; accent-color:var(--acid); }

@@ -61,11 +61,12 @@ export function applyChange(database, change) {
     const exhibits = database.achievementExhibits || [];
     const previous = exhibits.find(row => row.id === change.id);
     if (change.show) {
-      const theme = summarizeThemes(database).themes.find(row => row.id === change.id);
+      const { themes, legacy } = summarizeThemes(database, { includeLegacy: true });
+      const theme = [...themes, ...legacy].find(row => row.id === change.id);
       if (theme?.status !== "complete") throw Error("最新の共有台帳では展示条件を満たしていません。");
       if (previous) return false;
       database.achievementExhibits = [...exhibits, {id: theme.id, title: theme.title, description: theme.scope,
-        noteIds: theme.issues.map(issue => issue.ownedItems[0].id)}];
+        noteIds: theme.issues.slice(0, theme.total ?? theme.issues.length).map(issue => issue.ownedItems[0].id)}];
     } else {
       if (!previous) return false;
       database.achievementExhibits = exhibits.filter(row => row.id !== change.id);

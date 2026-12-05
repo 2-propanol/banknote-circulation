@@ -52,3 +52,24 @@ test("代表資料の参照を明示した5ユーロ券だけを数える", () =
   assert.ok(applyChange(db, action));
   assert.deepEqual(db.achievementExhibits[0].noteIds, [db.items[0].id]);
 });
+
+test("海外の展示は識別できる5券種で解放し、旧展示も終了できる", () => {
+  const db = database();
+  const action = {kind: "exhibit", id: "world-de", show: true};
+  db.items = ["1", "2", "3", "4"].map(denomination => ({
+    id: `de-${denomination}`, title: `${denomination}マルク`, type: "banknote",
+    country: "ドイツ（ヴァイマル共和国）", currency: "マルク", denomination,
+    year: "1923", collectionQty: 1, catalogNumber: `P#${denomination}`
+  }));
+  db.items.push({...db.items[0], id: "duplicate", country: "ドイツ", collectionQty: 10},
+    {...db.items[1], id: "uncatalogued", catalogNumber: ""},
+    {...db.items[2], id: "sold", denomination: "5", catalogNumber: "P#5", collectionQty: 0});
+  assert.throws(() => applyChange(db, action), /条件/);
+  db.items.at(-1).collectionQty = 1;
+  assert.equal(applyChange(db, action), true);
+  assert.deepEqual(db.achievementExhibits[0].noteIds, ["de-1", "de-2", "de-3", "de-4", "sold"]);
+  assert.equal(applyChange(db, action), false);
+  db.achievementExhibits.push({ id: "motif-shotoku", title: "旧展示", noteIds: ["de-1"] });
+  assert.equal(applyChange(db, {kind: "exhibit", id: "motif-shotoku", show: false}), true);
+  assert.equal(db.achievementExhibits.length, 1);
+});

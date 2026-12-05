@@ -1,5 +1,5 @@
 import { japanBanknotes } from "./japan-banknotes.mjs";
-import { themeCategories } from "./japan-collection-themes.mjs";
+import { themeCategories } from "./collection-achievements.mjs";
 import { summarizeThemes } from "./achievements.mjs";
 import { saveSharedChange, publicItem } from "./shared-collection.mjs";
 
@@ -293,7 +293,7 @@ for (const [key, label] of Object.entries(themeCategories)) $("theme-category").
 
 let analysis;
 let themePage = 0;
-const themesPerPage = 8;
+const themesPerPage = 24;
 let pendingChange;
 function announceAchievements(themes) {
   if (!themes.length) return;
@@ -334,44 +334,64 @@ function renderAchievements() {
     $("achievement-summary").textContent = "共有台帳を読み込むと実績を確認できます。";
     return;
   }
-  const complete = analysis.themes.filter(theme => theme.status === "complete").length;
+  const roots = analysis.themes.filter(theme => !theme.parentId);
+  const complete = roots.filter(theme => theme.status === "complete").length;
   const recommendation = analysis.themes.find(theme => theme.id === analysis.recommendedThemeId);
-  $("achievement-summary").textContent = analysis.themes.length + "テーマ中 " + complete + "件達成" +
+  $("achievement-summary").textContent = roots.length + "テーマ中 " + complete + "件達成" +
     (recommendation ? " · 次の候補「" + recommendation.title + "」まで残り" + recommendation.remaining + "券種" : "") +
     (analysis.unlinked.length ? " · 券種未照合の日本紙幣 " + analysis.unlinked.length + "件" : "");
   const status = $("theme-status").value, category = $("theme-category").value;
   const query = $("theme-search").value.trim().normalize("NFKC").toLowerCase();
-  const visible = analysis.themes.filter(theme => (!status || theme.status === status) &&
-    (!category || theme.category === category) && (theme.title + theme.scope).normalize("NFKC").toLowerCase().includes(query));
+  const matches = theme => (!status || theme.status === status) &&
+    (!query || (theme.title + theme.scope).normalize("NFKC").toLowerCase().includes(query));
+  const childrenOf = theme => analysis.themes.filter(child => child.parentId === theme.id);
+  const visible = roots.filter(theme => (!category || theme.category === category) &&
+    (matches(theme) || childrenOf(theme).some(matches)));
   if ($("theme-sort").value === "progress") {
-    visible.sort((left, right) => right.ownedCount * left.total - left.ownedCount * right.total);
-  } else {
-    const recommended = visible.findIndex(row => row.id === analysis.recommendedThemeId);
-    if (recommended > 0) visible.unshift(...visible.splice(recommended, 1));
+    visible.sort((left, right) => right.progress - left.progress);
   }
+  visible.sort((left, right) => Object.keys(themeCategories).indexOf(left.category) - Object.keys(themeCategories).indexOf(right.category));
   themePage = Math.max(0, Math.min(themePage, Math.ceil(visible.length / themesPerPage) - 1));
   const start = themePage * themesPerPage;
   const page = visible.slice(start, start + themesPerPage);
-  $("theme-pages").hidden = !visible.length;
+  $("theme-pages").hidden = visible.length <= themesPerPage;
   $("theme-prev").disabled = themePage === 0;
   $("theme-next").disabled = start + page.length >= visible.length;
-  $("theme-count").textContent = visible.length + "件中 " + (start+1) + "～" + (start+page.length) + "件";
+  $("theme-count").textContent = visible.length + "件中 " + (start + 1) + "～" + (start + page.length) + "件";
   const labels = {complete: "達成", "in-progress": "収集中", unstarted: "未着手"};
-  const published = new Set((sharedDatabase.achievementExhibits || []).map(row => row.id));
+  const exhibits = sharedDatabase.achievementExhibits || [];
+  const published = new Set(exhibits.map(row => row.id));
   const opened = new Set([...$("theme-list").querySelectorAll("details[open]")].map(row => row.dataset.theme));
-  $("theme-list").innerHTML = page.map(theme => {
+  const issueFilter = $("issue-status").value;
+  const exhibitButton = (id, showing) => `<button type="button" class="secondary-action" data-exhibit-id="${esc(id)}" data-show="${!showing}">${showing ? "展示を終了する" : "アーカイブに展示する"}</button>`;
+  function renderTheme(theme, children = []) {
     const showing = published.has(theme.id);
     const canPublish = theme.status === "complete" && !showing;
-    const issueFilter = $("issue-status").value;
-    const issues = theme.issues.filter(issue => !issueFilter || (issueFilter === "owned") === Boolean(issue.ownedItems.length)).map(issue => '<li>' + esc(issue.title) + '（' + issue.year + '） · ' +
-      (issue.ownedItems.length ? `<a href="${PUBLIC_SITE}?note=${encodeURIComponent(issue.ownedItems[0].id)}">確認済み · 収蔵品を見る</a>` : '未確認') + '</li>').join("");
-    return `<details class="theme-row" data-theme="${theme.id}" ${opened.has(theme.id) ? "open" : ""}><summary>${esc(theme.title)} · ${labels[theme.status]} ${theme.ownedCount}/${theme.total}券種（${theme.progress}%）${showing ? " · 展示中" : canPublish ? " · 公開可能" : ""}</summary>
-      <p>${esc(theme.scope)} <a href="${esc(theme.source || analysis.source)}">券種の出典</a></p>
-      <progress value="${theme.ownedCount}" max="${theme.total}" aria-label="収集進捗"></progress>
-      ${canPublish ? '<p class="theme-publish-note">この実績を世界紙幣アーカイブの展示室で公開できます。</p>' : ""}
-      ${canPublish || showing ? `<button type="button" class="secondary-action" data-exhibit-id="${esc(theme.id)}" data-show="${!showing}">${showing ? "展示を終了する" : "アーカイブに展示する"}</button>` : ""}
-      <ul>${issues || "<li>該当する券種はありません。</li>"}</ul></details>`;
-  }).join("") || '<p>条件に合う実績はありません。</p>';
+    const overseas = theme.method === "holdings";
+    const issues = theme.issues.filter(issue => !issueFilter || (issueFilter === "owned") === Boolean(issue.ownedItems.length))
+      .map(issue => `<li>${esc(issue.title || "名称未確認")}${issue.year ? "（" + esc(issue.year) + "）" : ""} ·
+        ${issue.ownedItems.length ? `<a href="${PUBLIC_SITE}?note=${encodeURIComponent(issue.ownedItems[0].id)}">確認済み · 収蔵品を見る</a>` : "未確認"}</li>`).join("");
+    const open = opened.has(theme.id) || Boolean((query || status) && children.length);
+    const count = overseas ? `${theme.ownedCount}券種所蔵 · 目標${theme.total}券種` : `${theme.ownedCount}/${theme.total}券種`;
+    const detail = overseas && issueFilter === "missing" ? "<p>海外実績は、所蔵券種数を目標にします。</p>"
+      : `<ul>${issues || "<li>該当する券種はありません。</li>"}</ul>`;
+    return `<details class="theme-row" data-theme="${esc(theme.id)}" ${open ? "open" : ""}><summary>${esc(theme.title)} · ${labels[theme.status]} ${count}${theme.id === analysis.recommendedThemeId ? " · おすすめ" : ""}${showing ? " · 展示中" : canPublish ? " · 公開可能" : ""}</summary>
+      <p>${esc(theme.scope)}${overseas ? "" : ` <a href="${esc(analysis.source)}">券種の出典</a>`}</p>
+      <progress value="${Math.min(theme.ownedCount, theme.total)}" max="${theme.total}" aria-label="収集進捗"></progress>
+      ${canPublish || showing ? exhibitButton(theme.id, showing) : ""}
+      ${children.length ? `<div class="theme-children">${children.map(child => renderTheme(child)).join("")}</div>`
+        : theme.id === "boj" ? "" : detail}</details>`;
+  }
+  const groups = Object.entries(themeCategories).map(([id, label]) => {
+    const rows = page.filter(theme => theme.category === id);
+    return rows.length ? `<section class="theme-group"><h2>${label}</h2>${rows.map(theme =>
+      renderTheme(theme, childrenOf(theme).filter(child => matches(child) || (!status && matches(theme))))).join("")}</section>` : "";
+  }).join("");
+  const former = exhibits.filter(exhibit => !analysis.themes.some(theme => theme.id === exhibit.id));
+  $("theme-list").innerHTML = (groups || "<p>条件に合う実績はありません。</p>") +
+    (former.length ? `<details class="theme-row"><summary>以前の実績から公開中の展示</summary><ul>${former.map(exhibit =>
+      `<li>${esc(exhibit.title)} ${exhibitButton(exhibit.id, true)}</li>`).join("")}</ul></details>` : "");
+
 }
 for (const id of ["theme-status", "theme-search", "theme-category", "theme-sort", "issue-status"]) $(id).addEventListener("input", () => { themePage = 0; renderAchievements(); });
 $("theme-prev").onclick = () => { themePage--; renderAchievements(); };
@@ -386,7 +406,8 @@ function preparePublish(change) {
         "本蔵" + item.collectionQty + "枚・重複" + item.duplicateQty + "枚"].filter(Boolean).join(" · ") + "\n取得原価・取得目的は端末内に保存します。";
     } catch (error) { toast(error.message); return; }
   } else {
-    preview = analysis.themes.find(theme => theme.id === change.id).title;
+    preview = analysis.themes.find(theme => theme.id === change.id)?.title ||
+      sharedDatabase.achievementExhibits?.find(exhibit => exhibit.id === change.id)?.title;
   }
   pendingChange = change;
   $("publish-title").textContent = change.kind === "register" ? "所蔵情報を公開する" : change.show ? "実績を展示する" : "展示を終了する";
