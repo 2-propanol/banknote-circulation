@@ -27,7 +27,7 @@
 </section>
 <section class="view" id="collection" data-view="collection">
   <header class="view-header compact"><h1>コレクション</h1><button class="primary-action" data-open-register>＋ 紙幣を登録</button></header>
-  <div class="collection-toolbar"><label class="search-field"><span>⌕</span><input id="search" type="search" placeholder="国・通貨・カタログ番号を検索" aria-label="台帳を検索"></label><select id="status-filter" aria-label="ステータス"><option value="">すべての状態</option><option value="Collection">本蔵のみ</option><option value="Sale Candidate">重複あり</option><option value="Local Draft">ローカル登録</option></select></div>
+  <div class="collection-toolbar"><label class="search-field"><span>⌕</span><input id="search" type="search" placeholder="国・通貨・年代を検索" aria-label="台帳を検索"></label><select id="status-filter" aria-label="ステータス"><option value="">すべての状態</option><option value="Collection">本蔵のみ</option><option value="Sale Candidate">重複あり</option><option value="Local Draft">ローカル登録</option></select></div>
   <div class="collection-grid" id="collection-grid"></div><p class="empty-state" id="empty-state" hidden>条件に一致する紙幣はありません。</p>
 </section>
 <section class="view" id="achievements" data-view="achievements">
@@ -66,7 +66,7 @@
 </nav>
 </div>
 <dialog id="register-dialog"><form method="dialog" id="register-form"><div class="dialog-heading"><div><h2>紙幣を登録</h2></div><button class="dialog-close" type="button" data-close-register aria-label="閉じる">×</button></div><p class="form-note">入力は下書きに保存します。次の画面で公開項目を確認して共有台帳に登録できます。</p><div class="form-grid">
-<label>国・地域<input name="country" required placeholder="例：フランス"></label><label>通貨<input name="currency" required placeholder="例：フラン"></label><label>額面<input name="denomination" required placeholder="例：50"></label><label>発行年<input name="year" inputmode="numeric" placeholder="例：1992"></label><label>カタログ番号<input name="catalogNo" placeholder="例：P-157"></label><label>状態<select name="condition"><option>UNC</option><option>AU</option><option>XF</option><option>VF</option><option>F</option><option>G</option></select></label><label>枚数<input name="quantity" type="number" min="1" value="1" required></label><label>うち重複枚数<input name="duplicateQty" type="number" min="0" value="0" required></label><label>照合した券種<select name="issue"><option value="">未指定</option></select></label><label>取得原価（円）<input name="acquisitionCost" type="number" min="0" value="0"></label><label>取得目的<select name="acquisitionPurpose"><option>自己コレクション</option><option>セット購入に伴う余剰</option><option>交換</option><option>贈与等</option><option>販売を予定した取得</option></select></label>
+<label>国・地域<input name="country" required placeholder="例：フランス"></label><label>通貨<input name="currency" required placeholder="例：フラン"></label><label>額面<input name="denomination" required placeholder="例：50"></label><label>発行年<input name="year" inputmode="numeric" placeholder="例：1992"></label><label>枚数<input name="quantity" type="number" min="1" value="1" required></label><label>うち重複枚数<input name="duplicateQty" type="number" min="0" value="0" required></label><label>照合した券種<select name="issue"><option value="">未指定</option></select></label><label>取得原価（円）<input name="acquisitionCost" type="number" min="0" value="0"></label><label>取得目的<select name="acquisitionPurpose"><option>自己コレクション</option><option>セット購入に伴う余剰</option><option>交換</option><option>贈与等</option><option>販売を予定した取得</option></select></label>
 </div>
 <h3 class="form-section-title">公開する解説・券面情報</h3>
 <p class="form-note">すべて必須です。確認できない項目は「未確認」と入力してください。</p>

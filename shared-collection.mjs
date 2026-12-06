@@ -50,7 +50,6 @@ export function publicItem(draft, database) {
   }
   if (draft.referenceId && (draft.referenceId !== "euro-first-five" || issue || !/^(ユーロ|EUR|euro)$/i.test(currency) || !/^5(?:ユーロ)?$/.test(denomination))) throw Error("ユーロの参照券種と通貨・額面を確認してください。");
   if (issue && draft.year && Number(draft.year) < issue.year) throw Error("発行年が指定した券種の初回発行年より前です。");
-  const catalogNumber = publicText(draft.catalogNo);
   const description = publicDescription(draft);
   const motifs = `表：${description.motifsFront}／裏：${description.motifsBack}`;
   // Keep the archive's existing story markers and indent user-entered continuation lines.
@@ -67,14 +66,14 @@ export function publicItem(draft, database) {
     region: database.collectionIndex.find(row => row.country === country)?.region || "",
     currency, denomination, year: publicText(draft.year), title: issue?.title ||
       (draft.referenceId ? "第1シリーズ 5ユーロ券" : [country, denomination, currency].join(" ")),
-    story, motifs, collectionQty: quantity - duplicates, duplicateQty: duplicates, condition: publicText(draft.condition),
-    ...(catalogNumber ? {catalogNumber} : {}), ...(issue ? {japanIssueId: issue.id} : {}),
+    story, motifs, collectionQty: quantity - duplicates, duplicateQty: duplicates,
+    ...(issue ? {japanIssueId: issue.id} : {}),
     ...(draft.referenceId ? {referenceId: draft.referenceId} : {}), cataloguingStatus: "pending"
   };
 }
 
 export function applyChange(database, change) {
-  if (database.schemaVersion !== 5 || !Array.isArray(database.items) || !Array.isArray(database.collectionIndex) ||
+  if (database.schemaVersion !== 6 || !Array.isArray(database.items) || !Array.isArray(database.collectionIndex) ||
       database.runtime?.mediaDirectory !== "GitHub Pages（閲覧専用）" || database.trades?.length !== 0 || database.lots?.length !== 0)
     throw Error("共有台帳の形式が変わりました。登録を中断しました。");
   if (change.kind !== "register") throw Error("未対応の操作です。");

@@ -72,11 +72,11 @@ function imageUrl(path){if(!path)return "";try{return new URL(path,PUBLIC_SITE).
 function visual(note){
   if (Number(note.quantity) <= 0) return "";
   const [a,b]=colors(note),front=imageUrl(note.imageFront);
-  return `<div class="note-visual${front?" has-image":""}" style="--note-a:${a};--note-b:${b}">${front?`<img src="${esc(front)}" alt="" loading="lazy">`:""}<small>${esc(note.country)} · ${esc(note.catalogNo||"UNLISTED")}</small><b>${esc(note.denomination)}</b></div>`;
+  return `<div class="note-visual${front?" has-image":""}" style="--note-a:${a};--note-b:${b}">${front?`<img src="${esc(front)}" alt="" loading="lazy">`:""}<small>${esc(note.country)}</small><b>${esc(note.denomination)}</b></div>`;
 }
 function normalizePublic(item){
   const duplicateQty=Number(item.duplicateQty||0),collectionQty=Number(item.collectionQty||0);
-  return {id:item.id,source:"world-banknote-archive",country:item.country||"",region:item.region||"",currency:item.currency||"",denomination:item.denomination||"",year:item.year||"",series:item.series||"",catalogNo:item.catalogNumber||"",condition:item.condition||"未評価",quantity:collectionQty+duplicateQty,collectionQty,duplicateQty,status:duplicateQty>0?"Sale Candidate":"Collection",acquisitionCost:0,acquisitionPurpose:"公開所蔵データ",imageFront:item.images?.front||"",imageBack:item.images?.back||"",story:item.story||""};
+  return {id:item.id,source:"world-banknote-archive",country:item.country||"",region:item.region||"",currency:item.currency||"",denomination:item.denomination||"",year:item.year||"",quantity:collectionQty+duplicateQty,collectionQty,duplicateQty,status:duplicateQty>0?"Sale Candidate":"Collection",acquisitionCost:0,acquisitionPurpose:"公開所蔵データ",imageFront:item.images?.front||"",imageBack:item.images?.back||"",story:item.story||""};
 }
 function setText(value,...ids){
   for(const id of ids)$(id).textContent=value;
@@ -84,7 +84,7 @@ function setText(value,...ids){
 function evidenceWeight(level){return level==="exact"?3:level==="close"?1.5:.5}
 function candidateFor(id){return packageCandidates.find(candidate=>candidate.id===id)}
 function candidatePayload(candidate){
-  return {purpose:"紙幣パッケージの成約相場調査",packageType:candidate.type,packageTitle:candidate.title,items:candidate.items.map(note=>({sourceItemId:note.id,country:note.country,currency:note.currency,denomination:note.denomination,issueYear:note.year,catalogNumber:note.catalogNo,condition:note.condition}))};
+  return {purpose:"紙幣パッケージの成約相場調査",packageType:candidate.type,packageTitle:candidate.title,items:candidate.items.map(note=>({sourceItemId:note.id,country:note.country,currency:note.currency,denomination:note.denomination,issueYear:note.year}))};
 }
 function renderPackageStudio(){
   const grid=$("package-grid");
@@ -170,7 +170,7 @@ function renderPublicCollection(){
   setText(totalPieces,"metric-quantity");
   setText(duplicatePieces,"metric-surplus","nav-surplus-count","pipeline-candidate");
   setText(duplicateItems.length,"surplus-count");
-  $("surplus-list").innerHTML=duplicateItems.length?duplicateItems.map(note=>`<article class="surplus-item">${visual(note)}<div><b>${esc(noteName(note))}</b><small>${esc(note.catalogNo||"未同定")} · 本蔵${note.collectionQty}枚 + 重複${note.duplicateQty}枚</small></div></article>`).join(""):'<p class="empty-state">公開データ上の重複はありません。</p>';
+  $("surplus-list").innerHTML=duplicateItems.length?duplicateItems.map(note=>`<article class="surplus-item">${visual(note)}<div><b>${esc(noteName(note))}</b><small>本蔵${note.collectionQty}枚 + 重複${note.duplicateQty}枚</small></div></article>`).join(""):'<p class="empty-state">公開データ上の重複はありません。</p>';
   packageCandidates=FolioPricing.buildPackageCandidates(duplicateItems);
   renderPackageStudio();
   renderPrivateLedger();
@@ -194,7 +194,7 @@ function renderPrivateLedger(){
   setText(listed,"pipeline-listed");
   setText(sold,"pipeline-sold");
   const recent=publicDatabase.items.length?publicDatabase.items:privateNotes;
-  $("recent-grid").innerHTML=recent.slice(0,3).map(note=>`<article class="recent-card">${visual(note)}<div class="recent-info"><b>${esc(noteName(note))}</b><span>${esc(note.year)} · ${esc(note.condition)}</span></div></article>`).join("");
+  $("recent-grid").innerHTML=recent.slice(0,3).map(note=>`<article class="recent-card">${visual(note)}<div class="recent-info"><b>${esc(noteName(note))}</b><span>${esc(note.year || "年不明")}</span></div></article>`).join("");
   renderCollection();
 }
 function renderCollection(){
@@ -205,7 +205,7 @@ function renderCollection(){
   const shown=[...publicDatabase.items,...localOnly].filter(note=>{
     if(status&&note.status!==status)return false;
     if(!query)return true;
-    return [note.country,note.region,note.currency,note.denomination,note.year,note.catalogNo,note.series]
+    return [note.country,note.region,note.currency,note.denomination,note.year]
       .join(" ").toLowerCase().includes(query);
   });
   $("collection-grid").innerHTML=shown.map(collectionCard).join("");
@@ -225,9 +225,9 @@ function collectionCard(note) {
     <div class="note-info">
       <h3>${esc(title || "額面不明")}</h3>
       ${country ? `<p class="note-country">${flag ? `<span class="note-flag" aria-hidden="true">${flag}</span>` : ""}${esc(country)}</p>` : ""}
-      <p>${esc(note.year || "年不明")} · ${esc(note.catalogNo || "未同定")}</p>
+      <p>${esc(note.year || "年不明")}</p>
       <div class="note-meta">
-        <div><span>状態 / 枚数</span><b>${esc(note.condition)} · ${esc(note.quantity)}枚</b></div>
+        <div><span>総枚数</span><b>${esc(note.quantity)}枚</b></div>
         <div><span>重複</span><b>${esc(note.duplicateQty || 0)}枚</b></div>
       </div>
       <div class="note-actions"><span class="status">${fromArchive ? "WBA · " : ""}${esc(note.status)}</span>${actions}</div>
@@ -290,8 +290,6 @@ registerForm.addEventListener("submit",event=>{
     currency: form.get("currency"),
     denomination: form.get("denomination"),
     year: form.get("year"),
-    catalogNo: form.get("catalogNo"),
-    condition: form.get("condition"),
     quantity, collectionQty: quantity - duplicateQty, duplicateQty,
     acquisitionCost: Number(form.get("acquisitionCost")),
     acquisitionPurpose: form.get("acquisitionPurpose"),
@@ -477,7 +475,7 @@ function preparePublish(draft) {
   let preview;
   try {
     const item = publicItem(draft, sharedDatabase || {collectionIndex: []});
-    preview = [item.country, item.region, item.title, item.currency, item.denomination, item.year, item.catalogNumber, item.condition,
+    preview = [item.country, item.region, item.title, item.currency, item.denomination, item.year,
       "本蔵" + item.collectionQty + "枚・重複" + item.duplicateQty + "枚"].filter(Boolean).join(" · ") + "\n取得原価・取得目的は端末内に保存します。";
   } catch (error) { toast(error.message); return; }
   pendingDraft = draft;

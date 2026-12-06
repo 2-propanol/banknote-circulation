@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { applyChange } from "../shared-collection.mjs";
 
 function database() {
-  return { schemaVersion: 5, items: [], collectionIndex: [{country: "日本", region: "東アジア"}],
+  return { schemaVersion: 6, items: [], collectionIndex: [{country: "日本", region: "東アジア"}],
     lots: [], trades: [], runtime: {mediaDirectory: "GitHub Pages（閲覧専用）"} };
 }
 const draft = { id: "local-11111111-1111-4111-8111-111111111111", country: "日本", currency: "円",
-  denomination: "1000", year: "2024", quantity: 2, condition: "UNC", japanIssueId: "f-1000",
+  denomination: "1000", year: "2024", quantity: 2, japanIssueId: "f-1000",
+  catalogNo: "P-123", condition: "UNC", series: "旧下書きのシリーズ",
   portrait: "北里柴三郎", issueBackground: "発行背景の説明", socialContext: "当時の社会情勢の説明",
   noteFeatures: "特殊印刷", collectionContext: "券面を比較できる。\n発行背景：関連する資料もある。",
   motifsFront: " 北里柴三郎 ", motifsBack: "富嶽三十六景",
@@ -32,7 +33,16 @@ test("共有登録を再送しても1件だけ保存し、私有データを送�
     "  発行背景：関連する資料もある。"
   ].join("\n"));
   assert.equal(db.items[0].motifs, "表：北里柴三郎／裏：富嶽三十六景");
+  for (const key of ["series", "catalogNo", "catalogNumber", "condition"]) {
+    assert.equal(Object.hasOwn(db.items[0], key), false);
+  }
   assert.doesNotMatch(JSON.stringify(db), /private|acquisition|54321/);
+});
+
+test("新しい登録は移行前の公開台帳へ書き込まない", () => {
+  const db = {...database(), schemaVersion: 5};
+  assert.throws(() => applyChange(db, {kind: "register", draft}), /形式が変わりました/);
+  assert.equal(db.items.length, 0);
 });
 
 test("空欄の解説を含む旧下書きは補完してから共有登録する", () => {
