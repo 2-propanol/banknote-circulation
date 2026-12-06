@@ -4,6 +4,24 @@ const repository = "https://api.github.com/repos/Rune-markar/folio-7c4e19a2";
 const file = repository + "/contents/data/collection.json";
 const publicText = (value) => String(value ?? "").trim().slice(0, 160);
 
+export const publicDescriptionFields = [
+  ["portrait", "肖像・人物"],
+  ["issueBackground", "発行背景"],
+  ["socialContext", "当時の社会情勢"],
+  ["noteFeatures", "この紙幣の特徴"],
+  ["collectionContext", "収蔵資料として"],
+  ["motifsFront", "表面のモチーフ"],
+  ["motifsBack", "裏面のモチーフ"]
+];
+
+export function publicDescription(draft) {
+  return Object.fromEntries(publicDescriptionFields.map(([name, label]) => {
+    const text = typeof draft[name] === "string" ? draft[name].trim() : "";
+    if (!text) throw Error(`「${label}」を入力してください。`);
+    return [name, text];
+  }));
+}
+
 export function publicItem(draft, database) {
   const id = String(draft.id);
   if (!/^local-[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)) throw Error("登録IDを確認してください。");
@@ -33,12 +51,23 @@ export function publicItem(draft, database) {
   if (draft.referenceId && (draft.referenceId !== "euro-first-five" || issue || !/^(ユーロ|EUR|euro)$/i.test(currency) || !/^5(?:ユーロ)?$/.test(denomination))) throw Error("ユーロの参照券種と通貨・額面を確認してください。");
   if (issue && draft.year && Number(draft.year) < issue.year) throw Error("発行年が指定した券種の初回発行年より前です。");
   const catalogNumber = publicText(draft.catalogNo);
+  const description = publicDescription(draft);
+  const motifs = `表：${description.motifsFront}／裏：${description.motifsBack}`;
+  // Keep the archive's existing story markers and indent user-entered continuation lines.
+  const story = [
+    ["肖像・人物：", description.portrait],
+    ["発行背景：", description.issueBackground],
+    ["当時の社会情勢：", description.socialContext],
+    ["特殊な点：", description.noteFeatures],
+    ["採用モチーフは、", motifs],
+    ["通貨制度と、", description.collectionContext]
+  ].map(([marker, text]) => marker + text.replace(/\r\n?|\n/g, "\n  ")).join("\n");
   return {
     id: id.replace("local-", "folio-"), type: "banknote", country,
     region: database.collectionIndex.find(row => row.country === country)?.region || "",
     currency, denomination, year: publicText(draft.year), title: issue?.title ||
       (draft.referenceId ? "第1シリーズ 5ユーロ券" : [country, denomination, currency].join(" ")),
-    collectionQty: quantity - duplicates, duplicateQty: duplicates, condition: publicText(draft.condition),
+    story, motifs, collectionQty: quantity - duplicates, duplicateQty: duplicates, condition: publicText(draft.condition),
     ...(catalogNumber ? {catalogNumber} : {}), ...(issue ? {japanIssueId: issue.id} : {}),
     ...(draft.referenceId ? {referenceId: draft.referenceId} : {}), cataloguingStatus: "pending"
   };

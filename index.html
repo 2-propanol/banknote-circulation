@@ -67,10 +67,24 @@
 </div>
 <dialog id="register-dialog"><form method="dialog" id="register-form"><div class="dialog-heading"><div><h2>紙幣を登録</h2></div><button class="dialog-close" type="button" data-close-register aria-label="閉じる">×</button></div><p class="form-note">入力は下書きに保存します。次の画面で公開項目を確認して共有台帳に登録できます。</p><div class="form-grid">
 <label>国・地域<input name="country" required placeholder="例：フランス"></label><label>通貨<input name="currency" required placeholder="例：フラン"></label><label>額面<input name="denomination" required placeholder="例：50"></label><label>発行年<input name="year" inputmode="numeric" placeholder="例：1992"></label><label>カタログ番号<input name="catalogNo" placeholder="例：P-157"></label><label>状態<select name="condition"><option>UNC</option><option>AU</option><option>XF</option><option>VF</option><option>F</option><option>G</option></select></label><label>枚数<input name="quantity" type="number" min="1" value="1" required></label><label>うち重複枚数<input name="duplicateQty" type="number" min="0" value="0" required></label><label>照合した券種<select name="issue"><option value="">未指定</option></select></label><label>取得原価（円）<input name="acquisitionCost" type="number" min="0" value="0"></label><label>取得目的<select name="acquisitionPurpose"><option>自己コレクション</option><option>セット購入に伴う余剰</option><option>交換</option><option>贈与等</option><option>販売を予定した取得</option></select></label>
-</div><div class="dialog-actions"><button class="secondary-action" type="button" data-close-register>キャンセル</button><button class="primary-action" type="submit">公開内容の確認へ</button></div></form></dialog>
+</div>
+<h3 class="form-section-title">公開する解説・券面情報</h3>
+<p class="form-note">すべて必須です。確認できない項目は「未確認」と入力してください。</p>
+<div class="form-grid registration-description">
+  <label>肖像・人物<textarea name="portrait" rows="2" required></textarea></label>
+  <label>発行背景<textarea name="issueBackground" rows="2" required></textarea></label>
+  <label>当時の社会情勢<textarea name="socialContext" rows="2" required></textarea></label>
+  <label>この紙幣の特徴<textarea name="noteFeatures" rows="2" required></textarea></label>
+  <label>収蔵資料として<textarea name="collectionContext" rows="2" required></textarea></label>
+  <label>表面のモチーフ<textarea name="motifsFront" rows="2" required></textarea></label>
+  <label>裏面のモチーフ<textarea name="motifsBack" rows="2" required></textarea></label>
+</div>
+<p id="register-status" role="alert" hidden></p>
+<div class="dialog-actions"><button class="secondary-action" type="button" data-close-register>キャンセル</button><button class="primary-action" type="submit">公開内容の確認へ</button></div></form></dialog>
 <dialog id="publish-dialog"><form id="publish-form">
   <div class="dialog-heading"><h2 id="publish-title">共有台帳に登録</h2><button type="button" data-close-publish aria-label="閉じる">×</button></div>
   <p class="form-note" id="publish-preview"></p>
+  <dl id="publish-description"></dl>
   <label>アーカイブの書き込み用トークン<input id="publish-token" type="password" autocomplete="off" required></label>
   <p class="form-note">GitHub の fine-grained token は folio-7c4e19a2 の Contents に読み書き権限を設定します。トークンは保存しません。</p>
   <p id="publish-status" role="status"></p>

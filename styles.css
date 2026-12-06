@@ -103,3 +103,49 @@
 @media (max-width: 700px) {
   .note-card .note-info:only-child { grid-column: 1 / -1; }
 }
+.registration-description {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.registration-description textarea {
+  width: 100%;
+  padding: 8px 10px;
+  color: var(--text);
+  background: #0e1115;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+}
+
+#register-status {
+  color: var(--coral);
+}
+
+#publish-description {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+#publish-description dt {
+  margin-top: 10px;
+  color: var(--muted);
+}
+
+#publish-description dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 700px) {
+  #register-form .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: none;
+    overflow: visible;
+  }
+
+  .note-actions:has([data-edit-draft]) {
+    flex-wrap: wrap;
+  }
+}

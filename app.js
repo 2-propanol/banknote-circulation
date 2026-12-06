@@ -1,5 +1,5 @@
 import { japanBanknotes } from "./japan-banknotes.mjs";
-import { saveSharedChange, publicItem } from "./shared-collection.mjs";
+import { saveSharedChange, publicItem, publicDescription, publicDescriptionFields } from "./shared-collection.mjs";
 
 const PUBLIC_SITE="https://rune-markar.github.io/folio-7c4e19a2/";
 const PUBLIC_DATA_URL=new URL("data/collection.json",PUBLIC_SITE).href;
@@ -218,7 +218,7 @@ function collectionCard(note) {
   const fromArchive = note.source === "world-banknote-archive";
   const actions = fromArchive
     ? `<a class="delete" href="${PUBLIC_SITE}?note=${encodeURIComponent(note.id)}">参照 ↗</a>`
-    : `<button class="delete" data-share="${esc(note.id)}">共有台帳に登録</button><button class="delete" data-delete="${esc(note.id)}">削除</button>`;
+    : `<button class="delete" data-edit-draft="${esc(note.id)}">編集</button><button class="delete" data-share="${esc(note.id)}">共有台帳に登録</button><button class="delete" data-delete="${esc(note.id)}">削除</button>`;
 
   return `<article class="note-card">
     ${visual(note)}
@@ -257,15 +257,58 @@ document.addEventListener("click",event=>{
   const approveButton=event.target.closest("[data-approve-package]");if(approveButton){const id=approveButton.dataset.approvePackage;privateMarket.decisions[id]=privateMarket.decisions[id]==="accepted"?"proposed":"accepted";saveMarket();toast(privateMarket.decisions[id]==="accepted"?"パッケージ候補を採用しました":"採用を取り消しました")}
   const clearButton=event.target.closest("[data-clear-market]");if(clearButton&&confirm("この候補の成約証拠をすべて消去しますか？")){privateMarket.observations=privateMarket.observations.filter(row=>row.candidateId!==clearButton.dataset.clearMarket);saveMarket();toast("成約証拠を消去しました")}
 });
-document.querySelectorAll("[data-open-register]").forEach(button=>button.addEventListener("click",()=>$("register-dialog").showModal()));
+const registerForm = $("register-form");
+const registerStatus = $("register-status");
+let editingDraft;
+function openRegister(draft) {
+  editingDraft = draft;
+  registerForm.reset();
+  registerStatus.hidden = true;
+  if (draft) {
+    for (const field of registerForm.elements) {
+      if (field.name && draft[field.name] != null) field.value = draft[field.name];
+    }
+    registerForm.elements.issue.value = draft.japanIssueId || draft.referenceId || "";
+  }
+  const dialog = $("register-dialog");
+  dialog.showModal();
+  dialog.scrollTop = 0;
+}
+document.querySelectorAll("[data-open-register]").forEach(button=>button.addEventListener("click",()=>openRegister()));
 document.querySelectorAll("[data-close-register]").forEach(button=>button.addEventListener("click",()=>$("register-dialog").close()));
-$("register-form").addEventListener("submit",event=>{
-  event.preventDefault();const form=new FormData(event.currentTarget);
+registerForm.addEventListener("submit",event=>{
+  event.preventDefault();
+  const form = new FormData(registerForm);
   const issue = form.get("issue");
-  const draft = {japanIssueId:issue === "euro-first-five" ? "" : issue, referenceId:issue === "euro-first-five" ? issue : "", id:`local-${crypto.randomUUID()}`,source:"local",country:form.get("country"),currency:form.get("currency"),denomination:form.get("denomination"),year:form.get("year"),catalogNo:form.get("catalogNo"),condition:form.get("condition"),quantity:Number(form.get("quantity")),collectionQty:Number(form.get("quantity"))-Number(form.get("duplicateQty")),duplicateQty:Number(form.get("duplicateQty")),status:"Local Draft",acquisitionCost:Number(form.get("acquisitionCost")),acquisitionPurpose:form.get("acquisitionPurpose"),salePrice:0,feesShipping:0,soldAt:""};
-  try { publicItem(draft, sharedDatabase || {collectionIndex: []}); } catch (error) { toast(error.message); return; }
-  privateNotes.unshift(draft);
-  savePrivate();event.currentTarget.reset();$("register-dialog").close();showView("collection");preparePublish(draft);
+  const quantity = Number(form.get("quantity"));
+  const duplicateQty = Number(form.get("duplicateQty"));
+  const draft = {
+    ...(editingDraft || {id: `local-${crypto.randomUUID()}`, source: "local", status: "Local Draft", salePrice: 0, feesShipping: 0, soldAt: ""}),
+    japanIssueId: issue === "euro-first-five" ? "" : issue,
+    referenceId: issue === "euro-first-five" ? issue : "",
+    country: form.get("country"),
+    currency: form.get("currency"),
+    denomination: form.get("denomination"),
+    year: form.get("year"),
+    catalogNo: form.get("catalogNo"),
+    condition: form.get("condition"),
+    quantity, collectionQty: quantity - duplicateQty, duplicateQty,
+    acquisitionCost: Number(form.get("acquisitionCost")),
+    acquisitionPurpose: form.get("acquisitionPurpose"),
+    ...Object.fromEntries(publicDescriptionFields.map(([name]) => [name, form.get(name)]))
+  };
+  try {
+    publicItem(draft, sharedDatabase || {collectionIndex: []});
+  } catch (error) {
+    registerStatus.textContent = error.message;
+    registerStatus.hidden = false;
+    return;
+  }
+  privateNotes = editingDraft ? privateNotes.map(note => note.id === draft.id ? draft : note) : [draft, ...privateNotes];
+  savePrivate();
+  $("register-dialog").close();
+  showView("collection");
+  preparePublish(draft);
 });
 document.querySelector("[data-close-market]").addEventListener("click",()=>$("market-dialog").close());
 $("market-form").addEventListener("submit",event=>{
@@ -440,12 +483,19 @@ function preparePublish(draft) {
   pendingDraft = draft;
   $("publish-title").textContent = "所蔵情報を公開する";
   $("publish-preview").textContent = preview;
+  const description = publicDescription(draft);
+  $("publish-description").innerHTML = publicDescriptionFields.map(([name, label]) =>
+    `<dt>${esc(label)}</dt><dd>${esc(description[name])}</dd>`).join("");
   $("publish-status").textContent = "";
-  $("publish-dialog").showModal();
+  const dialog = $("publish-dialog");
+  dialog.showModal();
+  dialog.scrollTop = 0;
 }
 $("collection-grid").addEventListener("click", event => {
   const button = event.target.closest("[data-share]");
   if (button) preparePublish(privateNotes.find(row => row.id === button.dataset.share));
+  const edit = event.target.closest("[data-edit-draft]");
+  if (edit) openRegister(privateNotes.find(row => row.id === edit.dataset.editDraft));
 });
 const publishForm = $("publish-form");
 let saving = false;
