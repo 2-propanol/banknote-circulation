@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/banknote-lifecycle-ledger.schema.json",
-  "title": "Banknote Lifecycle Ledger (BLL) private export",
+  "title": "Banknote Lifecycle Ledger private export",
   "type": "object",
   "required": ["schemaVersion", "publicSource", "privateLedger", "privateMarket"],
   "properties": {

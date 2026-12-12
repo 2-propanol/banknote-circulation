@@ -1,12 +1,12 @@
-# Banknote Lifecycle Ledger（BLL）｜紙幣循環台帳
+# Banknote Lifecycle Ledger｜紙幣循環台帳
 
-[BLLを開く](https://2-propanol.github.io/banknote-circulation/)
+[Banknote Lifecycle Ledgerを開く](https://2-propanol.github.io/banknote-circulation/)
 
 紙幣を取得してから、本蔵と重複を分け、余剰を整理し、売却で回収した資金を次の収集に回すまでを記録します。
 
 ## 既存データの利用
 
-同じブラウザで従来のURLを開くと、保存済みの下書きや成約事例を引き続き利用できます。新しいバックアップ名は `bll-YYYY-MM-DD.json` です。以前のJSONも改名せずに読み込めます。復元時は端末内の台帳を置き換えるため、先に現在のデータを書き出してください。
+同じブラウザで従来のURLを開くと、保存済みの下書きや成約事例を引き続き利用できます。新しいバックアップ名は `banknote-lifecycle-ledger-YYYY-MM-DD.json` です。以前のJSONも改名せずに読み込めます。復元時は端末内の台帳を置き換えるため、先に現在のデータを書き出してください。
 
 ## プライバシー設計
 
@@ -53,7 +53,7 @@ npm run check
 
 ## 出典となる仕様
 
-- Notion「Banknote Lifecycle Ledger（BLL）｜紙幣循環台帳」
+- Notion「Banknote Lifecycle Ledger｜紙幣循環台帳」
 - Notion「紙幣収集・余剰売却システム仕様書」
 
 仕様の原則は「収集が主、売却は余剰整理」です。

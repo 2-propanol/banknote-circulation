@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "project": "Banknote Lifecycle Ledger (BLL)",
+  "project": "Banknote Lifecycle Ledger",
   "notionPage": "https://app.notion.com/p/3cf01092fbe28195b6f4fcff320afb31",
   "baselineBranch": "main",
   "runtime": { "nodeMajor": 22 },
@@ -16,7 +16,7 @@
   "deploy": { "authorizedRoles": ["static-publisher"] },
   "sourcesOfTruth": {
     "code": "GitHub / 2-propanol/banknote-circulation",
-    "operations": "Notion / Banknote Lifecycle Ledger (BLL)",
+    "operations": "Notion / Banknote Lifecycle Ledger",
     "productionData": "Public collection projection plus user-controlled private JSON exports"
   },
   "localOnlyTasks": [

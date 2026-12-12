@@ -2,15 +2,15 @@
 <html lang="ja"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#0a0c0f">
-<title>BLL | Banknote Lifecycle Ledger — 紙幣循環台帳</title>
-<meta name="application-name" content="BLL">
-<meta name="apple-mobile-web-app-title" content="BLL">
-<meta name="description" content="Banknote Lifecycle Ledger（BLL）は、紙幣の取得から本蔵・重複の管理、余剰の整理、売却後の資金回収までを記録する紙幣循環台帳です。">
+<title>Banknote Lifecycle Ledger — 紙幣循環台帳</title>
+<meta name="application-name" content="Banknote Lifecycle Ledger">
+<meta name="apple-mobile-web-app-title" content="Banknote Lifecycle Ledger">
+<meta name="description" content="Banknote Lifecycle Ledgerは、紙幣の取得から本蔵・重複の管理、余剰の整理、売却後の資金回収までを記録する紙幣循環台帳です。">
 <link rel="icon" type="image/svg+xml" href="bll.svg">
 <link rel="stylesheet" href="styles.css">
 </head><body><div class="app-shell">
 <aside class="sidebar">
-  <a class="logo" href="#dashboard" data-view-link="dashboard"><img class="logo-symbol" src="bll.svg" alt=""><span><b>BLL</b><small lang="en">Banknote Lifecycle Ledger</small></span></a>
+  <a class="logo" href="#dashboard" data-view-link="dashboard"><img class="logo-symbol" src="bll.svg" alt=""><b lang="en">Banknote Lifecycle Ledger</b></a>
   <nav class="side-nav" aria-label="主要メニュー">
     <a href="#dashboard" data-view-link="dashboard"><span>⌂</span><b>ダッシュボード</b></a>
     <a href="#collection" data-view-link="collection"><span>▱</span><b>コレクション</b><em id="nav-collection-count">0</em></a>
@@ -20,7 +20,7 @@
   </nav>
   <div class="sidebar-bottom"><div class="privacy-chip"><i></i><span>原価・売却情報は端末内</span></div><a class="catalog-link" href="https://rune-markar.github.io/folio-7c4e19a2/">公開アーカイブ ↗</a></div>
 </aside>
-<header class="mobile-header"><a class="logo" href="#dashboard" data-view-link="dashboard"><img class="logo-symbol" src="bll.svg" alt=""><span><b>BLL</b><small lang="en">Banknote Lifecycle Ledger</small></span></a><button class="round-add" data-open-register aria-label="紙幣を登録">＋</button></header>
+<header class="mobile-header"><a class="logo" href="#dashboard" data-view-link="dashboard"><img class="logo-symbol" src="bll.svg" alt=""><b lang="en">Banknote Lifecycle Ledger</b></a><button class="round-add" data-open-register aria-label="紙幣を登録">＋</button></header>
 <main class="main-stage">
 <section class="view active" id="dashboard" data-view="dashboard">
   <header class="view-header"><div><h1>コレクション概要</h1></div><button class="primary-action" data-open-register><span>＋</span> 新しい紙幣を登録</button></header>
@@ -59,7 +59,7 @@
   <header class="view-header compact"><h1>収支・データ</h1></header>
   <div class="records-grid"><section class="surface money-panel"><div class="panel-heading"><div><h2>回収サマリー</h2></div><span class="year-pill" id="records-year"></span></div><div class="money-total"><span>純回収額</span><strong id="net-total">¥0</strong></div><dl class="money-breakdown"><div><dt>売上</dt><dd id="sales-total">¥0</dd></div><div><dt>販売手数料・送料</dt><dd id="cost-total">¥0</dd></div></dl></section>
   <section class="surface privacy-panel"><span class="privacy-lock">⌾</span><h2>データの保存先</h2><p>所蔵情報は公開サイトから読み込み、取得原価・売却情報はこのブラウザ内だけに保存します。</p></section></div>
-  <section class="surface data-panel"><div><h2>バックアップと復元</h2><p>BLLの台帳と相場データをJSONで保存できます。復元前に、現在のデータを書き出してください。</p></div><div class="data-actions"><button class="secondary-action" id="export-data">↓ JSONを書き出す</button><label class="secondary-action" for="import-data">↑ JSONを読み込む</label><input id="import-data" type="file" accept="application/json" hidden><button class="danger-action" id="reset-demo">デモへ戻す</button></div></section>
+  <section class="surface data-panel"><div><h2>バックアップと復元</h2><p>Banknote Lifecycle Ledgerの台帳と相場データをJSONで保存できます。復元前に、現在のデータを書き出してください。</p></div><div class="data-actions"><button class="secondary-action" id="export-data">↓ JSONを書き出す</button><label class="secondary-action" for="import-data">↑ JSONを読み込む</label><input id="import-data" type="file" accept="application/json" hidden><button class="danger-action" id="reset-demo">デモへ戻す</button></div></section>
 </section></main>
 <nav class="bottom-nav" aria-label="モバイルメニュー">
   <a href="#dashboard" data-view-link="dashboard"><span>⌂</span><b>ホーム</b></a>
@@ -111,5 +111,5 @@
     <button type="button" id="achievement-notice-close" class="secondary-action">閉じる</button>
   </div>
 </div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div><script src="pricing.js?bll"></script><script src="app.js?bll" type="module"></script>
+<div class="toast" id="toast" role="status" aria-live="polite"></div><script src="pricing.js?banknote-lifecycle-ledger"></script><script src="app.js?banknote-lifecycle-ledger" type="module"></script>
 </body></html>

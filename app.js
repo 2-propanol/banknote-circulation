@@ -356,7 +356,7 @@ $("copy-research").addEventListener("click",async()=>{try{await navigator.clipbo
 $("sync-now").addEventListener("click",syncPublicCollection);
 $("export-data").addEventListener("click",()=>{
   const payload={schemaVersion:2,exportedAt:new Date().toISOString(),publicSource:{url:PUBLIC_DATA_URL,schemaVersion:publicDatabase.schemaVersion,updatedAt:publicDatabase.updatedAt},privateLedger:privateNotes,privateMarket};
-  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),anchor=document.createElement("a");anchor.href=url;anchor.download=`bll-${new Date().toISOString().slice(0,10)}.json`;anchor.click();URL.revokeObjectURL(url);toast("連携情報と私有台帳を書き出しました");
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),anchor=document.createElement("a");anchor.href=url;anchor.download=`banknote-lifecycle-ledger-${new Date().toISOString().slice(0,10)}.json`;anchor.click();URL.revokeObjectURL(url);toast("連携情報と私有台帳を書き出しました");
 });
 $("import-data").addEventListener("change",async event=>{
   const input=event.currentTarget;
@@ -371,7 +371,7 @@ $("import-data").addEventListener("change",async event=>{
     savePrivate();
     toast("私有台帳と市場証拠を読み込みました");
   }catch{
-    alert("BLLのバックアップを読み込めません。台帳のJSONファイルを選んでください。");
+    alert("Banknote Lifecycle Ledgerのバックアップを読み込めません。台帳のJSONファイルを選んでください。");
   }
   input.value="";
 });

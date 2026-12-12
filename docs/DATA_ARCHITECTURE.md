@@ -1,4 +1,4 @@
-# Banknote Lifecycle Ledger（BLL） / World Banknote Archive データ設計
+# Banknote Lifecycle Ledger / World Banknote Archive データ設計
 
 ## 現在の正本
 
@@ -8,7 +8,7 @@
 - Data: https://rune-markar.github.io/folio-7c4e19a2/data/collection.json
 - レコードの共通キー: items[].id
 
-BLLは起動時にこのJSONを読み取り、取得できない場合は直近の公開版をブラウザキャッシュから表示します。BLLが公開所蔵項目の登録を担当します。
+Banknote Lifecycle Ledgerは起動時にこのJSONを読み取り、取得できない場合は直近の公開版をブラウザキャッシュから表示します。Banknote Lifecycle Ledgerが公開所蔵項目の登録を担当します。
 
 ## 二層モデル
 
