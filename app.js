@@ -43,7 +43,8 @@ function savePrivate(){
 }
 function saveMarket(){
   localStorage.setItem(PRIVATE_MARKET_KEY,JSON.stringify(privateMarket));
-  renderPackageStudio();
+  if ($("surplus").classList.contains("active")) renderPackageStudio();
+  else requestViewRender("surplus", renderSurplus);
 }
 function esc(value){return String(value??"").replace(/[&<>'"]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[char]))}
 function noteName(note){return `${note.country} ${note.denomination} ${note.currency}`}
@@ -122,8 +123,13 @@ function candidatePayload(candidate){
 function renderPackageStudio(){
   const grid=$("package-grid");
   if(!packageCandidates.length){grid.innerHTML='<p class="empty-state">パッケージを構成できる余剰はありません。</p>';return}
+  const byCandidate = new Map();
+  for (const row of privateMarket.observations) {
+    if (!byCandidate.has(row.candidateId)) byCandidate.set(row.candidateId, []);
+    byCandidate.get(row.candidateId).push({...row, weight:evidenceWeight(row.matchLevel)});
+  }
   grid.innerHTML=packageCandidates.map(candidate=>{
-    const observations=privateMarket.observations.filter(row=>row.candidateId===candidate.id).map(row=>({...row,weight:evidenceWeight(row.matchLevel)}));
+    const observations = byCandidate.get(candidate.id) || [];
     const costs=privateMarket.costs[candidate.id]||{};
     const prices=BLLPricing.calculatePriceBands(observations,costs);
     const accepted=privateMarket.decisions[candidate.id]==="accepted";
@@ -152,6 +158,7 @@ async function syncPublicCollection(){
   if (refreshButton.disabled) return;
   refreshButton.disabled = true;
   const previousSnapshot = publishedSnapshot;
+  const rules = import(ACHIEVEMENT_RULES_URL).catch(() => null);
   const state=$("sync-state");state.className="";state.innerHTML="<i></i> 同期中";setText("公開サイトを確認しています","sync-updated");
   try{
     const [response, imageRecords] = await Promise.all([
@@ -177,10 +184,9 @@ async function syncPublicCollection(){
   renderPublicCollection();
   try {
     if (!publishedSnapshot) return;
-    const { summarizeThemes } = await import(ACHIEVEMENT_RULES_URL);
-    const previous = analysis || (previousSnapshot && summarizeThemes(previousSnapshot));
-    analysis = { ...summarizeThemes(publishedSnapshot),
-      noteTitles: new Map(publishedSnapshot.items.map(({ id, title }) => [id, title])) };
+    const { summarizeThemes } = await rules;
+    const previous = analysis || (!snapshotFromCache && previousSnapshot && summarizeThemes(previousSnapshot));
+    analysis = indexAchievements(summarizeThemes(publishedSnapshot), publishedSnapshot.items);
     if ($("theme-category").options.length === 1) {
       for (const [key, label] of Object.entries(analysis.themeCategories)) $("theme-category").add(new Option(label, key));
     }
@@ -193,23 +199,37 @@ async function syncPublicCollection(){
     achievementLoadFailed = true;
   } finally {
     refreshButton.disabled = false;
-    renderAchievements();
+    requestViewRender("achievements", renderAchievements);
   }
 }
+
+// Keep summary counts and notifications live, but build lists only when visible.
+const pendingViews = new Map();
+function requestViewRender(view, render) {
+  if ($(view).classList.contains("active")) render();
+  else pendingViews.set(view, render);
+}
+
 function renderPublicCollection(){
-  renderAchievements();
   const publicItems=publicDatabase.items;
-  const duplicateItems=publicItems.filter(note=>note.duplicateQty>0);
-  const totalPieces=publicItems.reduce((sum,note)=>sum+note.quantity,0);
-  const duplicatePieces=publicItems.reduce((sum,note)=>sum+note.duplicateQty,0);
+  let totalPieces = 0, duplicatePieces = 0, duplicateTypes = 0;
+  for (const note of publicItems) {
+    totalPieces += note.quantity;
+    duplicatePieces += note.duplicateQty;
+    if (note.duplicateQty > 0) duplicateTypes++;
+  }
   setText(publicItems.length,"metric-types","nav-collection-count");
   setText(totalPieces,"metric-quantity");
   setText(duplicatePieces,"metric-surplus","nav-surplus-count","pipeline-candidate");
-  setText(duplicateItems.length,"surplus-count");
+  setText(duplicateTypes,"surplus-count");
+  requestViewRender("surplus", renderSurplus);
+  renderPrivateLedger();
+}
+function renderSurplus(){
+  const duplicateItems = publicDatabase.items.filter(note => note.duplicateQty > 0);
   $("surplus-list").innerHTML=duplicateItems.length?duplicateItems.map(note=>`<article class="surplus-item">${visual(note)}<div><b>${esc(noteName(note))}</b><small>本蔵${note.collectionQty}枚 + 重複${note.duplicateQty}枚</small></div></article>`).join(""):'<p class="empty-state">公開データ上の重複はありません。</p>';
   packageCandidates=BLLPricing.buildPackageCandidates(duplicateItems);
   renderPackageStudio();
-  renderPrivateLedger();
 }
 function renderPrivateLedger(){
   const year=String(new Date().getFullYear());
@@ -231,21 +251,51 @@ function renderPrivateLedger(){
   setText(sold,"pipeline-sold");
   const recent=publicDatabase.items.length?publicDatabase.items:privateNotes;
   $("recent-grid").innerHTML=recent.slice(0,3).map(note=>`<article class="recent-card">${visual(note)}<div class="recent-info"><b>${esc(noteName(note))}</b><span>${esc(note.year || "年不明")}</span></div></article>`).join("");
-  renderCollection();
+  // Public records, image permissions and local drafts can all change a card.
+  collectionRows = null;
+  $("collection-grid").replaceChildren();
+  requestViewRender("collection", renderCollection);
 }
+
+let collectionRows;
+function buildCollectionRows() {
+  const ids = new Set(publicDatabase.items.map(note => note.id));
+  const localOnly = privateNotes.filter(note => !ids.has(String(note.id).replace(/^local-/, "folio-")));
+  return [...publicDatabase.items, ...localOnly].map(note => ({
+    note,
+    search: [note.country, note.region, note.currency, note.denomination, note.year].join(" ").toLowerCase(),
+    card: null
+  }));
+}
+
 function renderCollection(){
   const query=$("search").value.trim().toLowerCase();
   const status=$("status-filter").value;
-  const ids = new Set(publicDatabase.items.map(note => note.id));
-  const localOnly = privateNotes.filter(note => !ids.has(String(note.id).replace(/^local-/, "folio-")));
-  const shown=[...publicDatabase.items,...localOnly].filter(note=>{
-    if(status&&note.status!==status)return false;
-    if(!query)return true;
-    return [note.country,note.region,note.currency,note.denomination,note.year]
-      .join(" ").toLowerCase().includes(query);
-  });
-  $("collection-grid").innerHTML=shown.map(collectionCard).join("");
-  $("empty-state").hidden=shown.length>0;
+  const grid = $("collection-grid");
+  collectionRows ??= buildCollectionRows();
+  const shown = [];
+  for (const row of collectionRows) {
+    if ((status && row.note.status !== status) || !row.search.includes(query)) {
+      row.card?.remove();
+      continue;
+    }
+    shown.push(row);
+  }
+  const missing = shown.filter(row => !row.card);
+  if (missing.length) {
+    const template = document.createElement("template");
+    template.innerHTML = missing.map(row => collectionCard(row.note)).join("");
+    const cards = template.content.querySelectorAll(".note-card");
+    missing.forEach((row, index) => { row.card = cards[index]; });
+  }
+  let previous = null;
+  for (const row of shown) {
+    if (!row.card.parentElement) {
+      grid.insertBefore(row.card, previous ? previous.nextElementSibling : grid.firstElementChild);
+    }
+    previous = row.card;
+  }
+  $("empty-state").hidden = shown.length > 0;
 }
 function collectionCard(note) {
   const title = [note.denomination, note.currency].filter(Boolean).join(" ");
@@ -275,6 +325,9 @@ function showView(view){
   const safe=["dashboard","collection","surplus","records","achievements"].includes(view)?view:"dashboard";
   document.querySelectorAll("[data-view]").forEach(element=>element.classList.toggle("active",element.dataset.view===safe));
   document.querySelectorAll("[data-view-link]").forEach(element=>element.classList.toggle("active",element.dataset.viewLink===safe));
+  const render = pendingViews.get(safe);
+  pendingViews.delete(safe);
+  render?.();
   if(location.hash!==`#${safe}`)history.replaceState(null,"",`#${safe}`);
   scrollTo({top:0,behavior:"smooth"});
 }
@@ -381,7 +434,7 @@ $("reset-demo").addEventListener("click",()=>{
   privateNotes=[];
   privateMarket=marketData();
   localStorage.removeItem(PRIVATE_MARKET_KEY);
-  renderPackageStudio();
+  requestViewRender("surplus", renderSurplus);
   savePrivate();
   toast("ローカルデータを消去しました");
 });
@@ -428,6 +481,28 @@ $("achievement-notice-close").onclick = () => {
   $("achievement-notice-title").textContent = "";
   $("achievement-notice-message").textContent = "";
 };
+function indexAchievements(summary, items) {
+  const { themes, exhibits, themeCategories, recommendedThemeId } = summary;
+  const byId = new Map(themes.map(theme => [theme.id, theme]));
+  const children = new Map();
+  const search = new Map();
+  for (const theme of themes) {
+    search.set(theme, (theme.title + theme.scope).normalize("NFKC").toLowerCase());
+    if (!children.has(theme.parentId)) children.set(theme.parentId, []);
+    children.get(theme.parentId).push(theme);
+  }
+  return {
+    ...summary, search, children,
+    roots: themes.filter(theme => !theme.parentId),
+    complete: themes.filter(theme => theme.status === "complete").length,
+    recommendation: byId.get(recommendedThemeId),
+    categoryOrder: Object.keys(themeCategories),
+    published: new Map(exhibits.map(exhibit => [exhibit.id, exhibit])),
+    former: exhibits.filter(exhibit => !byId.has(exhibit.id)),
+    noteTitles: new Map(items.map(({ id, title }) => [id, title]))
+  };
+}
+
 function renderAchievements() {
   if (!analysis) {
     $("theme-pages").hidden = true;
@@ -437,10 +512,8 @@ function renderAchievements() {
       : "共有台帳を読み込むと実績を確認できます。";
     return;
   }
-  const { exhibits, themeCategories, noteTitles } = analysis;
-  const roots = analysis.themes.filter(theme => !theme.parentId);
-  const complete = analysis.themes.filter(theme => theme.status === "complete").length;
-  const recommendation = analysis.themes.find(theme => theme.id === analysis.recommendedThemeId);
+  const { exhibits, themeCategories, noteTitles, roots, complete, recommendation,
+    search, children, categoryOrder, published, former } = analysis;
   $("achievement-summary").textContent = (snapshotFromCache ? "前回の公開データ · " : "") +
     analysis.themes.length + "テーマ中 " + complete + "件達成 · 実績展 " + exhibits.length + "件" +
     (recommendation ? " · 次の候補「" + recommendation.title + "」まで残り" + recommendation.remaining + "券種" : "") +
@@ -448,14 +521,14 @@ function renderAchievements() {
   const status = $("theme-status").value, category = $("theme-category").value;
   const query = $("theme-search").value.trim().normalize("NFKC").toLowerCase();
   const matches = theme => (!status || theme.status === status) &&
-    (!query || (theme.title + theme.scope).normalize("NFKC").toLowerCase().includes(query));
-  const childrenOf = theme => analysis.themes.filter(child => child.parentId === theme.id);
+    (!query || search.get(theme).includes(query));
+  const childrenOf = theme => children.get(theme.id) || [];
   const visible = roots.filter(theme => (!category || theme.category === category) &&
     (matches(theme) || childrenOf(theme).some(matches)));
   if ($("theme-sort").value === "progress") {
     visible.sort((left, right) => right.progress - left.progress);
   }
-  visible.sort((left, right) => Object.keys(themeCategories).indexOf(left.category) - Object.keys(themeCategories).indexOf(right.category));
+  visible.sort((left, right) => categoryOrder.indexOf(left.category) - categoryOrder.indexOf(right.category));
   themePage = Math.max(0, Math.min(themePage, Math.ceil(visible.length / themesPerPage) - 1));
   const start = themePage * themesPerPage;
   const page = visible.slice(start, start + themesPerPage);
@@ -464,7 +537,6 @@ function renderAchievements() {
   $("theme-next").disabled = start + page.length >= visible.length;
   $("theme-count").textContent = visible.length + "件中 " + (start + 1) + "～" + (start + page.length) + "件";
   const labels = {complete: "達成", "in-progress": "収集中", unstarted: "未着手"};
-  const published = new Map(exhibits.map(exhibit => [exhibit.id, exhibit]));
   const opened = new Set([...$("theme-list").querySelectorAll("details[open]")].map(row => row.dataset.theme));
   const issueFilter = $("issue-status").value;
   function renderExhibit(exhibit) {
@@ -497,7 +569,6 @@ function renderAchievements() {
     return rows.length ? `<section class="theme-group"><h2>${label}</h2>${rows.map(theme =>
       renderTheme(theme, childrenOf(theme).filter(child => matches(child) || (!status && matches(theme))))).join("")}</section>` : "";
   }).join("");
-  const former = exhibits.filter(exhibit => !analysis.themes.some(theme => theme.id === exhibit.id));
   $("theme-list").innerHTML = (groups || "<p>条件に合う実績はありません。</p>") +
     (former.length ? `<details class="theme-row"><summary>以前の実績から公開中の展示</summary>${former.map(exhibit =>
       `<h3>${esc(exhibit.title)}</h3>${renderExhibit(exhibit)}`).join("")}</details>` : "");
@@ -572,6 +643,7 @@ try {
   }
 } catch {}
 addEventListener("hashchange",()=>showView(location.hash.slice(1)));
+requestViewRender("achievements", renderAchievements);
 showView(location.hash.slice(1));
 renderPublicCollection();
 syncPublicCollection();
