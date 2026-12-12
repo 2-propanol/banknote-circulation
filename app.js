@@ -3,11 +3,13 @@ import { saveSharedChange, publicItem, publicDescription, publicDescriptionField
 
 const PUBLIC_SITE="https://rune-markar.github.io/folio-7c4e19a2/";
 const PUBLIC_DATA_URL=new URL("data/collection.json",PUBLIC_SITE).href;
+const PUBLIC_MUSEUM_URL=new URL("data/museum.json",PUBLIC_SITE).href;
 const ACHIEVEMENT_RULES_URL=new URL("achievements.mjs",PUBLIC_SITE).href;
 const PRIVATE_KEY="banknote-circulation-ledger-v1";
 const PRIVATE_MARKET_KEY="banknote-circulation-market-v1";
 const PUBLIC_CACHE_KEY="folio-public-collection-cache-v2";
 let publicDatabase={schemaVersion:null,updatedAt:"",items:[]};
+let publicImageRecords = {};
 let privateNotes=loadPrivateNotes();
 let privateMarket=marketData(readStorage(PRIVATE_MARKET_KEY));
 let packageCandidates=[];
@@ -71,8 +73,38 @@ function colors(note){return palette[Math.abs([...note.id].reduce((sum,char)=>su
 function imageUrl(path){if(!path)return "";try{return new URL(path,PUBLIC_SITE).href}catch{return ""}}
 function visual(note){
   if (Number(note.quantity) <= 0) return "";
-  const [a,b]=colors(note),front=imageUrl(note.imageFront);
-  return `<div class="note-visual${front?" has-image":""}" style="--note-a:${a};--note-b:${b}">${front?`<img src="${esc(front)}" alt="" loading="lazy">`:""}<small>${esc(note.country)}</small><b>${esc(note.denomination)}</b></div>`;
+  const [a,b] = colors(note);
+  let path = note.imageFront;
+  let side = "front";
+  let screenOnly = false;
+  if (note.source === "world-banknote-archive") {
+    const records = publicImageRecords[note.id];
+    if (!records?.front?.display || records.front.file !== path) {
+      side = "back";
+      path = records?.back?.display && records.back.file === note.imageBack ? note.imageBack : "";
+    }
+    screenOnly = !records?.[side]?.print;
+  }
+  const url = imageUrl(path);
+  const image = url ? `<img src="${esc(url)}" alt="${esc(noteName(note))}の${side === "front" ? "表面" : "裏面"}" loading="lazy"${screenOnly ? ' data-screen-only' : ""}>` : "";
+  return `<div class="note-visual${url ? " has-image" : ""}" style="--note-a:${a};--note-b:${b}">${image}<small>画像なし</small><b>${esc(note.denomination)}</b></div>`;
+}
+
+document.addEventListener("error", event => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || !image.matches(".note-visual > img")) return;
+  const visual = image.parentElement;
+  visual.classList.remove("has-image");
+  visual.querySelector("small").textContent = "画像を読み込めません";
+  image.remove();
+}, true);
+
+async function loadPublicImageRecords() {
+  try {
+    const response = await fetch(PUBLIC_MUSEUM_URL, {cache:"no-cache"});
+    if (response.ok) return (await response.json()).imageRecords || {};
+  } catch {}
+  return {};
 }
 function normalizePublic(item){
   const duplicateQty=Number(item.duplicateQty||0),collectionQty=Number(item.collectionQty||0);
@@ -121,7 +153,10 @@ async function syncPublicCollection(){
   const previousSnapshot = publishedSnapshot;
   const state=$("sync-state");state.className="";state.innerHTML="<i></i> 同期中";setText("公開サイトを確認しています","sync-updated");
   try{
-    const response=await fetch(PUBLIC_DATA_URL,{cache:"no-store"});
+    const [response, imageRecords] = await Promise.all([
+      fetch(PUBLIC_DATA_URL, {cache:"no-store"}), loadPublicImageRecords()
+    ]);
+    publicImageRecords = imageRecords;
     if(!response.ok)throw new Error(`HTTP ${response.status}`);
     const data=await response.json();
     acceptCollection(data);
