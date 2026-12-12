@@ -5,6 +5,7 @@ const PUBLIC_SITE="https://rune-markar.github.io/folio-7c4e19a2/";
 const PUBLIC_DATA_URL=new URL("data/collection.json",PUBLIC_SITE).href;
 const PUBLIC_MUSEUM_URL=new URL("data/museum.json",PUBLIC_SITE).href;
 const ACHIEVEMENT_RULES_URL=new URL("achievements.mjs",PUBLIC_SITE).href;
+// Keep the original storage keys so existing ledgers and offline caches stay accessible.
 const PRIVATE_KEY="banknote-circulation-ledger-v1";
 const PRIVATE_MARKET_KEY="banknote-circulation-market-v1";
 const PUBLIC_CACHE_KEY="folio-public-collection-cache-v2";
@@ -124,7 +125,7 @@ function renderPackageStudio(){
   grid.innerHTML=packageCandidates.map(candidate=>{
     const observations=privateMarket.observations.filter(row=>row.candidateId===candidate.id).map(row=>({...row,weight:evidenceWeight(row.matchLevel)}));
     const costs=privateMarket.costs[candidate.id]||{};
-    const prices=FolioPricing.calculatePriceBands(observations,costs);
+    const prices=BLLPricing.calculatePriceBands(observations,costs);
     const accepted=privateMarket.decisions[candidate.id]==="accepted";
     const itemNames=candidate.items.map(noteName).join(" / ");
     const priceBlock=observations.length?`<div class="price-bands"><div><span>早期</span><b>${yen.format(prices.quick)}</b></div><div class="recommended"><span>推奨</span><b>${yen.format(prices.recommended)}</b></div><div><span>長期</span><b>${yen.format(prices.patient)}</b></div></div><p class="price-evidence">成約証拠 ${observations.length}件 · 確信度 ${prices.confidence.level} · 最低線 ${yen.format(prices.floor)}</p>`:`<div class="unpriced"><b>価格は未算定</b><span>成約事例を入力すると価格帯を計算します</span></div>`;
@@ -206,7 +207,7 @@ function renderPublicCollection(){
   setText(duplicatePieces,"metric-surplus","nav-surplus-count","pipeline-candidate");
   setText(duplicateItems.length,"surplus-count");
   $("surplus-list").innerHTML=duplicateItems.length?duplicateItems.map(note=>`<article class="surplus-item">${visual(note)}<div><b>${esc(noteName(note))}</b><small>本蔵${note.collectionQty}枚 + 重複${note.duplicateQty}枚</small></div></article>`).join(""):'<p class="empty-state">公開データ上の重複はありません。</p>';
-  packageCandidates=FolioPricing.buildPackageCandidates(duplicateItems);
+  packageCandidates=BLLPricing.buildPackageCandidates(duplicateItems);
   renderPackageStudio();
   renderPrivateLedger();
 }
@@ -355,7 +356,7 @@ $("copy-research").addEventListener("click",async()=>{try{await navigator.clipbo
 $("sync-now").addEventListener("click",syncPublicCollection);
 $("export-data").addEventListener("click",()=>{
   const payload={schemaVersion:2,exportedAt:new Date().toISOString(),publicSource:{url:PUBLIC_DATA_URL,schemaVersion:publicDatabase.schemaVersion,updatedAt:publicDatabase.updatedAt},privateLedger:privateNotes,privateMarket};
-  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),anchor=document.createElement("a");anchor.href=url;anchor.download=`folio-ledger-${new Date().toISOString().slice(0,10)}.json`;anchor.click();URL.revokeObjectURL(url);toast("連携情報と私有台帳を書き出しました");
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),anchor=document.createElement("a");anchor.href=url;anchor.download=`bll-${new Date().toISOString().slice(0,10)}.json`;anchor.click();URL.revokeObjectURL(url);toast("連携情報と私有台帳を書き出しました");
 });
 $("import-data").addEventListener("change",async event=>{
   const input=event.currentTarget;
@@ -370,7 +371,7 @@ $("import-data").addEventListener("change",async event=>{
     savePrivate();
     toast("私有台帳と市場証拠を読み込みました");
   }catch{
-    alert("読み込めるFOLIO台帳JSONではありません。");
+    alert("BLLのバックアップを読み込めません。台帳のJSONファイルを選んでください。");
   }
   input.value="";
 });

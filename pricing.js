@@ -1,7 +1,7 @@
 (function(root,factory){
   const api=factory();
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
-  root.FolioPricing=api;
+  root.BLLPricing=api;
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
   const numeric=value=>Number.isFinite(Number(value))?Number(value):0;
 

@@ -1,4 +1,4 @@
-# Remote environment operations
+# Banknote Lifecycle Ledger (BLL) — Remote environment operations
 
 This repository can be developed from local computers or a shared VPS without copying an active working directory between machines.
 

@@ -1,5 +1,5 @@
 {
-  "name": "folio-banknote-ledger",
+  "name": "banknote-lifecycle-ledger",
   "private": true,
   "scripts": {
     "check": "node --test",

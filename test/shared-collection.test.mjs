@@ -21,6 +21,7 @@ test("共有登録を再送しても1件だけ保存し、私有データを送�
   assert.equal(applyChange(db, change), false);
   assert.throws(() => applyChange(db, {...change, draft: {...draft, quantity: 3}}), /同じID/);
   assert.equal(db.items.length, 1);
+  assert.equal(db.items[0].id, "folio-11111111-1111-4111-8111-111111111111");
   assert.equal(db.items[0].collectionQty, 2);
   assert.equal(db.items[0].region, "東アジア");
   assert.equal(db.items[0].story, [
